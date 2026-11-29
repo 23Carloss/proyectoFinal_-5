@@ -12,7 +12,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import gonzalez.carlos.myapplication.data.local.AppDatabase
-import gonzalez.carlos.myapplication.data.repository.AppRepository
+import gonzalez.carlos.myapplication.data.local.repository.AppRepository
 import gonzalez.carlos.myapplication.data.sampleClothingItems
 import gonzalez.carlos.myapplication.data.sampleOutfitItems
 import gonzalez.carlos.myapplication.data.sampleUserProfile

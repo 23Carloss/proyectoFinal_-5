@@ -1,15 +1,26 @@
 package gonzalez.carlos.myapplication.data.local
 
 import androidx.room.TypeConverter
+import java.util.Date
 
 class Converters {
     @TypeConverter
-    fun fromStringList(list: List<String>): String {
-        return list.joinToString(separator = ",")
+    fun fromTimestamp(value: Long?): Date? {
+        return value?.let { Date(it) }
     }
 
     @TypeConverter
-    fun toStringList(data: String): List<String> {
-        return if (data.isBlank()) emptyList() else data.split(",")
+    fun dateToTimestamp(date: Date?): Long? {
+        return date?.time
+    }
+
+    @TypeConverter
+    fun fromStringList(value: String): List<String> {
+        return if (value.isBlank()) emptyList() else value.split(",").map { it.trim() }
+    }
+
+    @TypeConverter
+    fun fromListString(list: List<String>): String {
+        return list.joinToString(",")
     }
 }
