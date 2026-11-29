@@ -1,0 +1,108 @@
+package gonzalez.carlos.myapplication.viewModel
+
+import android.app.Application
+import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import gonzalez.carlos.myapplication.data.local.AppDatabase
+import gonzalez.carlos.myapplication.data.local.dao.ClothingDao
+import gonzalez.carlos.myapplication.data.local.entity.ClothingEntity
+import gonzalez.carlos.myapplication.ui.utilities.AddClothingUiState
+import kotlinx.coroutines.launch
+
+class ClothViewModel(private val dao: ClothingDao) : ViewModel () {
+
+    var uiState  by mutableStateOf(AddClothingUiState())
+        private set
+    fun onClothNameChange(newName: String){
+        uiState = uiState.copy(clothName = newName)
+    }
+    fun onPurchaseLinkChange(newLink: String){
+        uiState = uiState.copy(purchaseLink = newLink)
+    }
+    fun onColorChange(newColor: String){
+        uiState = uiState.copy(color = newColor)
+    }
+    fun onIsEstampadoChange(isEstampado: Boolean){
+        uiState = uiState.copy(isEstampado = isEstampado)
+    }
+    fun onTemporadaChange(newTemporada: String){
+        uiState = uiState.copy(temporada = newTemporada)
+    }
+    fun onTagsSelectedChange(newTags: List<String>){
+        uiState = uiState.copy(tags = newTags)
+    }
+    fun onMarcaChange(newMarca: String){
+        uiState = uiState.copy(brand = newMarca)
+    }
+    fun onSizeChange(newSize: String){
+        uiState =uiState.copy(size = newSize)
+    }
+    fun onCategoryChange(newCategory: String){
+        uiState = uiState.copy(category = newCategory)
+    }
+    fun onFormalidadChange(newFormalidad: String){
+        uiState=uiState.copy(formalidad = newFormalidad)
+    }
+    fun actualizarEstado(nuevoEstado: AddClothingUiState) {
+        uiState = nuevoEstado
+    }
+    fun guardarPrenda(onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            val nuevaPrenda = ClothingEntity(
+                title = uiState.clothName,
+                category = uiState.category,
+                size = uiState.size,
+                dotColorHex = uiState.color,
+                brand = uiState.brand,
+                purchaseLink = uiState.purchaseLink,
+                tags = uiState.tags,
+
+            )
+
+
+            try {
+                dao.insertClothing(nuevaPrenda)
+                Log.d("Prenda registrada",nuevaPrenda.toString())
+                Log.d("REGISTRO_PRENDA", "Prenda guardada con exito en Room")
+                onSuccess()
+            } catch (e: Exception) {
+                Log.e("REGISTRO_PRENDA", "Error al guardar en Room: ${e.message}", e)
+            }
+        }
+    }
+    companion object {
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val application = (this[APPLICATION_KEY] as Application)
+                val database = AppDatabase.getDatabase(application)
+                ClothViewModel(dao = database.clothingDao())
+            }
+        }
+    }
+
+    fun siguientePaso() {
+
+        if (uiState.pasoActual == 1 && (uiState.clothName.isBlank() || uiState.category.isBlank())) {
+
+            return
+        }
+        if (uiState.pasoActual < 3) {
+            uiState = uiState.copy(pasoActual = uiState.pasoActual + 1)
+        }
+    }
+
+    fun pasoAnterior() {
+        if (uiState.pasoActual > 1) {
+            uiState = uiState.copy(pasoActual = uiState.pasoActual - 1)
+        }
+    }
+
+}

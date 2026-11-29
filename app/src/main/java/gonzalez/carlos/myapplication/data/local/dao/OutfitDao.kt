@@ -21,7 +21,7 @@ interface OutfitDao {
     suspend fun insertOutfit(item: OutfitEntity): Long
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertAllOutfits(items: List<OutfitEntity>)
+    suspend fun insertAllOutfits(items: List<OutfitEntity>): List<Long>
 
     @Update
     suspend fun updateOutfit(item: OutfitEntity): Int

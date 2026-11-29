@@ -24,17 +24,16 @@ import gonzalez.carlos.myapplication.component.FotoPrenda
 import gonzalez.carlos.myapplication.component.IndicadorProgresoPrenda
 import gonzalez.carlos.myapplication.component.SelectorColores
 import gonzalez.carlos.myapplication.ui.theme.*
+import gonzalez.carlos.myapplication.ui.utilities.AddClothingUiState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RegistrarPrendaScreen(
+    state: AddClothingUiState,
+    onStateChange: (AddClothingUiState) -> Unit = {},
     onAtrasClick: () -> Unit = {},
     onContinuarClick: () -> Unit = {}
 ) {
-    var nombrePrenda by rememberSaveable { mutableStateOf("") }
-    var categoria by rememberSaveable { mutableStateOf("") }
-    var enlaceCompra by rememberSaveable { mutableStateOf("") }
-    var colorPrenda by rememberSaveable { mutableStateOf("Camel") }
 
     var expandedCategoriaMenu by remember { mutableStateOf(false) }
     val opcionesCategoria = listOf("Camisas", "Playeras", "Pantalones", "Zapatos", "Accesorios", "Chaquetas", "Vestidos")
@@ -93,8 +92,8 @@ fun RegistrarPrendaScreen(
             CampoPrenda(
                 etiqueta = "Nombre de la prenda",
                 ejemplo = "Ej. Blazer oversize camel",
-                valor = nombrePrenda,
-                onValorCambiado = { nombrePrenda = it }
+                valor = state.clothName,
+                onValorCambiado = { onStateChange(state.copy(clothName = it))}
             )
 
             Spacer(modifier = Modifier.height(14.dp))
@@ -133,11 +132,11 @@ fun RegistrarPrendaScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = if (categoria.isEmpty()) "Selecciona una categoría" else categoria,
+                                text = if (state.category.isEmpty()) "Selecciona una categoría" else state.category,
                                 fontFamily = PlusJakartaSansFontFamily,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 14.sp,
-                                color = if (categoria.isEmpty()) TextPlaceholder else DarkBrown
+                                color = if (state.category.isEmpty()) TextPlaceholder else DarkBrown
                             )
 
                             ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedCategoriaMenu)
@@ -161,7 +160,7 @@ fun RegistrarPrendaScreen(
                                     )
                                 },
                                 onClick = {
-                                    categoria = opcion
+                                    onStateChange(state.copy(category = opcion))
                                     expandedCategoriaMenu = false
                                 },
                                 contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
@@ -174,8 +173,8 @@ fun RegistrarPrendaScreen(
             Spacer(modifier = Modifier.height(18.dp))
 
             SelectorColores(
-                colorSeleccionado = colorPrenda,
-                onColorSeleccionado = { colorPrenda = it }
+                colorSeleccionado = state.color,
+                onColorSeleccionado = { onStateChange(state.copy(color = it))}
             )
 
             Spacer(modifier = Modifier.height(18.dp))
@@ -183,8 +182,8 @@ fun RegistrarPrendaScreen(
             CampoPrenda(
                 etiqueta = "Enlace de compra (Opcional)",
                 ejemplo = "Ej. https://www.tienda.com/producto",
-                valor = enlaceCompra,
-                onValorCambiado = { enlaceCompra = it },
+                valor = state.purchaseLink,
+                onValorCambiado = { onStateChange(state.copy(purchaseLink = it))},
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
             )
 
@@ -206,6 +205,5 @@ fun RegistrarPrendaScreen(
 @Composable
 fun PreviewRegistroPrenda() {
     MyApplicationTheme {
-        RegistrarPrendaScreen()
     }
 }

@@ -25,14 +25,15 @@ import androidx.compose.ui.unit.sp
 import gonzalez.carlos.myapplication.component.BotonesNavegacion
 import gonzalez.carlos.myapplication.component.IndicadorProgresoPrenda
 import gonzalez.carlos.myapplication.ui.theme.*
+import gonzalez.carlos.myapplication.ui.utilities.AddClothingUiState
 
 @Composable
 fun RegistrarPrendaPaso3(
+    state: AddClothingUiState,
+    onStateChange: (AddClothingUiState) -> Unit = {},
     onAtrasClick: () -> Unit = {},
-    onContinuarClick: () -> Unit = {}
+    onSaveNewCloth: () -> Unit = {}
 ) {
-    var marca by rememberSaveable { mutableStateOf("") }
-    var talla by rememberSaveable { mutableStateOf("") }
     var mostrarTallas by remember { mutableStateOf(false) }
 
     val formaCampo = RoundedCornerShape(12.dp)
@@ -115,7 +116,7 @@ fun RegistrarPrendaPaso3(
                         .padding(horizontal = 14.dp),
                     contentAlignment = Alignment.CenterStart
                 ) {
-                    if (marca.isEmpty()) {
+                    if (state.brand.isEmpty()) {
                         Text(
                             text = "Ej. Zara",
                             color = TextPlaceholder,
@@ -124,8 +125,8 @@ fun RegistrarPrendaPaso3(
                         )
                     }
                     BasicTextField(
-                        value = marca,
-                        onValueChange = { marca = it },
+                        value = state.brand,
+                        onValueChange = { onStateChange(state.copy(brand = it))},
                         singleLine = true,
                         textStyle = TextStyle(
                             color = DarkBrown,
@@ -176,9 +177,9 @@ fun RegistrarPrendaPaso3(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = talla.ifEmpty { "Selecciona una talla" },
+                            text = state.size.ifEmpty { "Selecciona una talla" },
                             modifier = Modifier.weight(1f),
-                            color = if (talla.isEmpty()) TextPlaceholder else DarkBrown,
+                            color = if (state.size.isEmpty()) TextPlaceholder else DarkBrown,
                             fontSize = 14.sp,
                             fontFamily = PlusJakartaSansFontFamily,
                             fontWeight = FontWeight.Medium
@@ -208,7 +209,7 @@ fun RegistrarPrendaPaso3(
                                 )
                             },
                             onClick = {
-                                talla = opcion
+                                onStateChange(state.copy(size = opcion))
                                 mostrarTallas = false
                             }
                         )
@@ -251,7 +252,7 @@ fun RegistrarPrendaPaso3(
 
             BotonesNavegacion(
                 onAtrasClick = onAtrasClick,
-                onContinuarClick = onContinuarClick,
+                onContinuarClick = onSaveNewCloth,
                 textoAtras = "Atrás",
                 textoContinuar = "Guardar prenda"
             )
@@ -267,6 +268,6 @@ fun RegistrarPrendaPaso3(
 @Composable
 fun PreviewRegistrarPrendaPaso3() {
     MyApplicationTheme {
-        RegistrarPrendaPaso3()
+
     }
 }

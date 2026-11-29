@@ -22,18 +22,17 @@ import gonzalez.carlos.myapplication.component.CampoTagsPrenda
 import gonzalez.carlos.myapplication.component.GrupoOpcionesPrenda
 import gonzalez.carlos.myapplication.component.IndicadorProgresoPrenda
 import gonzalez.carlos.myapplication.ui.theme.*
+import gonzalez.carlos.myapplication.ui.utilities.AddClothingUiState
 
 @Composable
 fun RegistrarPrendaPaso2(
+    state: AddClothingUiState,
+    onStateChange: (AddClothingUiState) -> Unit = {},
     onAtrasClick: () -> Unit = {},
     onContinuarClick: () -> Unit = {}
 ) {
-    var estampada by rememberSaveable { mutableStateOf(false) }
-    var temporada by rememberSaveable { mutableStateOf("Otoño") }
-    var formalidad by rememberSaveable { mutableStateOf("Casual") }
     var textoTag by rememberSaveable { mutableStateOf("") }
     var tags by rememberSaveable { mutableStateOf(listOf("Favorito", "Básico", "Neutro")) }
-    var tagSeleccionado by rememberSaveable { mutableStateOf<String?>(null) }
 
     Column(
         modifier = Modifier
@@ -85,27 +84,32 @@ fun RegistrarPrendaPaso2(
             GrupoOpcionesPrenda(
                 titulo = "¿Es estampada?",
                 opciones = listOf("No", "Sí"),
-                seleccionadas = listOf(if (estampada) "Sí" else "No"),
-                onOpcionSeleccionada = { estampada = it == "Sí" }
+                seleccionadas = listOf(if (state.isEstampado) "Sí" else "No"),
+                onOpcionSeleccionada = { onStateChange(state.copy(isEstampado = it == "Sí"))}
             )
 
             Spacer(modifier = Modifier.height(20.dp))
 
             CampoTagsPrenda(
                 texto = textoTag,
-                tags = tags,
-                tagsSeleccionados = listOfNotNull(tagSeleccionado),
+                tags = (tags + state.tags).distinct(),
+                tagsSeleccionados = state.tags,
                 onTextoCambiado = { textoTag = it },
                 onAgregarTag = {
                     val tag = textoTag.trim()
                     if (tag.isNotEmpty() && tag !in tags) {
                         tags = tags + tag
-                        tagSeleccionado = tag
+                        onStateChange(state.copy(tags = state.tags + tag))
                         textoTag = ""
                     }
                 },
                 onTagSeleccionado = { tag ->
-                    tagSeleccionado = if (tagSeleccionado == tag) null else tag
+                    val nuevosTags = if (tag in state.tags) {
+                        state.tags - tag
+                    } else {
+                        state.tags + tag
+                    }
+                    onStateChange(state.copy(tags = nuevosTags))
                 }
             )
 
@@ -114,8 +118,8 @@ fun RegistrarPrendaPaso2(
             GrupoOpcionesPrenda(
                 titulo = "Temporada",
                 opciones = listOf("Primavera", "Verano", "Otoño", "Invierno"),
-                seleccionadas = listOf(temporada),
-                onOpcionSeleccionada = { temporada = it }
+                seleccionadas = listOf(state.temporada),
+                onOpcionSeleccionada = { onStateChange(state.copy(temporada= it))}
             )
 
             Spacer(modifier = Modifier.height(18.dp))
@@ -123,8 +127,8 @@ fun RegistrarPrendaPaso2(
             GrupoOpcionesPrenda(
                 titulo = "Formalidad",
                 opciones = listOf("Casual", "Formal", "Deportivo"),
-                seleccionadas = listOf(formalidad),
-                onOpcionSeleccionada = { formalidad = it }
+                seleccionadas = listOf(state.formalidad),
+                onOpcionSeleccionada = { onStateChange(state.copy(formalidad = it))}
             )
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -145,6 +149,5 @@ fun RegistrarPrendaPaso2(
 @Composable
 fun PreviewRegistrarPrendaPaso2() {
     MyApplicationTheme {
-        RegistrarPrendaPaso2()
     }
 }

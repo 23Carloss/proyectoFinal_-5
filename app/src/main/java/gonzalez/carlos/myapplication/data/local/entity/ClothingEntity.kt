@@ -5,14 +5,16 @@ import androidx.room.PrimaryKey
 
 @Entity(tableName = "clothing_items")
 data class ClothingEntity(
-    @PrimaryKey val id: String,
+    @PrimaryKey (autoGenerate = true)
+    val id: Int = 1,
     val title: String,
     val category: String,
     val brand: String,
     val size: String,
     val tags: List<String>,
-    val dotColorHex: String,
-    val totalUses: Int,
-    val avgUsesPerMonth: String,
-    val purchaseLink: String? = null
+    val purchaseLink: String? = "",
+    //Estos parametros seran obtenidos/asinados despues del registro
+    val totalUses: Int = 0,
+    val dotColorHex: String? = null,
+    val avgUsesPerMonth: String? = null
 )

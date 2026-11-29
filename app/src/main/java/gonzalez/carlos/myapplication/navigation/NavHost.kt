@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -17,6 +18,8 @@ import gonzalez.carlos.myapplication.data.sampleOutfitItems
 import gonzalez.carlos.myapplication.data.sampleUserProfile
 import gonzalez.carlos.myapplication.screens.*
 import kotlinx.coroutines.launch
+import gonzalez.carlos.myapplication.viewModel.ClothViewModel
+import kotlin.collections.emptyList
 
 @Composable
 fun AppNavigation(
@@ -146,23 +149,10 @@ fun AppNavigation(
         }
 
         composable<RegistrarPrendaRoute> {
-            RegistrarPrendaScreen(
-                onAtrasClick = { navController.popBackStack() },
-                onContinuarClick = { navController.navigate(RegistrarPrendaRoute2) }
-            )
-        }
-
-        composable<RegistrarPrendaRoute2> {
-            RegistrarPrendaPaso2(
-                onAtrasClick = { navController.popBackStack() },
-                onContinuarClick = { navController.navigate(RegistrarPrendaRoute3) }
-            )
-        }
-
-        composable<RegistrarPrendaRoute3> {
-            RegistrarPrendaPaso3(
-                onAtrasClick = { navController.popBackStack() },
-                onContinuarClick = {
+            val viewModel: ClothViewModel = viewModel(factory = ClothViewModel.Factory)
+            RegistrarPrendaFlujoScreen(
+                viewModel = viewModel,
+                onCancelarOFinalizar = {
                     navController.navigate(ArmarioRoute) {
                         popUpTo<ArmarioRoute> { inclusive = false }
                         launchSingleTop = true
@@ -170,6 +160,24 @@ fun AppNavigation(
                 }
             )
         }
+//        composable<RegistrarPrendaRoute2> {
+//            RegistrarPrendaPaso2(
+//                onAtrasClick = { navController.popBackStack() },
+//                onContinuarClick = { navController.navigate(RegistrarPrendaRoute3) }
+//            )
+//        }
+//
+//        composable<RegistrarPrendaRoute3> {
+//            RegistrarPrendaPaso3(
+//                onAtrasClick = { navController.popBackStack() },
+//                onContinuarClick = {
+//                    navController.navigate(ArmarioRoute) {
+//                        popUpTo<ArmarioRoute> { inclusive = false }
+//                        launchSingleTop = true
+//                    }
+//                }
+//            )
+//        }
 
         composable<ProfileRoute> {
             ProfileScreen(

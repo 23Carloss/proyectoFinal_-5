@@ -15,13 +15,13 @@ interface ClothingDao {
     fun getAllClothing(): Flow<List<ClothingEntity>>
 
     @Query("SELECT * FROM clothing_items WHERE id = :id LIMIT 1")
-    suspend fun getClothingById(id: String): ClothingEntity?
+    suspend fun getClothingById(id: Int): ClothingEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertClothing(item: ClothingEntity): Long
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertAllClothing(items: List<ClothingEntity>)
+    suspend fun insertAllClothing(items: List<ClothingEntity>): List<Long>
 
     @Update
     suspend fun updateClothing(item: ClothingEntity): Int
