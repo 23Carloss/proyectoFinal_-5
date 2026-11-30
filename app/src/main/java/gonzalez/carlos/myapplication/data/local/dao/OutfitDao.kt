@@ -11,8 +11,8 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface OutfitDao {
-    @Query("SELECT * FROM outfit_items")
-    fun getAllOutfits(): Flow<List<OutfitEntity>>
+    @Query("SELECT * FROM outfit_items WHERE userEmail = :email")
+    fun getAllOutfits(email: String): Flow<List<OutfitEntity>>
 
     @Query("SELECT * FROM outfit_items WHERE id = :id LIMIT 1")
     suspend fun getOutfitById(id: String): OutfitEntity?

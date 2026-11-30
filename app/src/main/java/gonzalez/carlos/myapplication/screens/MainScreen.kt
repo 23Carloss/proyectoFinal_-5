@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import gonzalez.carlos.myapplication.R
 import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.OutfitItem
+import gonzalez.carlos.myapplication.data.UserProfile
 import gonzalez.carlos.myapplication.data.sampleClothingItems
 import gonzalez.carlos.myapplication.data.sampleOutfitItems
 import gonzalez.carlos.myapplication.data.sampleUserProfile
@@ -40,6 +41,9 @@ import gonzalez.carlos.myapplication.ui.theme.*
 @Composable
 fun MainScreen(
     modifier: Modifier = Modifier,
+    userProfile: UserProfile = sampleUserProfile,
+    clothingList: List<ClothingItem> = emptyList(),
+    outfitList: List<OutfitItem> = emptyList(),
     onItemClick: (ClothingItem) -> Unit = {},
     onOutfitClick: (OutfitItem) -> Unit = {},
     onSeeAllClothesClick: () -> Unit = {},
@@ -51,13 +55,16 @@ fun MainScreen(
     onNavTabSelected: (Int) -> Unit = {}
 ) {
     var searchQuery by remember { mutableStateOf("") }
-    var outfitList by remember { mutableStateOf(sampleOutfitItems) }
 
-    val filteredClothes = sampleClothingItems.filter { item ->
+    val actualClothes = clothingList
+    val actualOutfits = outfitList
+    var localOutfits by remember(actualOutfits) { mutableStateOf(actualOutfits) }
+
+    val filteredClothes = actualClothes.filter { item ->
         searchQuery.isEmpty() || item.title.contains(searchQuery, ignoreCase = true) || item.brand.contains(searchQuery, ignoreCase = true)
     }
 
-    val filteredOutfits = outfitList.filter { outfit ->
+    val filteredOutfits = localOutfits.filter { outfit ->
         searchQuery.isEmpty() || outfit.title.contains(searchQuery, ignoreCase = true) || outfit.tags.any { it.contains(searchQuery, ignoreCase = true) }
     }
 
@@ -103,32 +110,11 @@ fun MainScreen(
                             color = DarkBrown
                         )
                         Text(
-                            text = "¡Bienvenido, ${sampleUserProfile.name}!",
+                            text = "¡Bienvenido, ${userProfile.name}!",
                             fontFamily = PlusJakartaSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp,
                             color = DarkBrown
-                        )
-                    }
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color(0xFFFFF3E0),
-                    border = BorderStroke(1.dp, Color(0xFFFFB74D))
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("🔥", fontSize = 14.sp)
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "Racha: ${sampleUserProfile.streakDays} días",
-                            fontFamily = PlusJakartaSansFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
-                            color = Color(0xFFE65100)
                         )
                     }
                 }
@@ -290,7 +276,7 @@ fun MainScreen(
                                     item = outfit,
                                     onClick = { onOutfitClick(outfit) },
                                     onFavoriteToggle = {
-                                        outfitList = outfitList.map {
+                                        localOutfits = localOutfits.map {
                                             if (it.id == outfit.id) it.copy(isFavorite = !it.isFavorite) else it
                                         }
                                     }

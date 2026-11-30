@@ -30,10 +30,16 @@ import gonzalez.carlos.myapplication.data.sampleUserProfile
 import gonzalez.carlos.myapplication.ui.theme.*
 
 @Composable
-fun LoginScreen(modifier: Modifier = Modifier, onNavigateToRegister: () -> Unit = {}, onForgotPassword: () -> Unit = {},
-    onLoginSuccess: () -> Unit = {}, onBiometricAuth: () -> Unit = {}) {
-    var email by remember { mutableStateOf(sampleUserProfile.email) }
-    var password by remember { mutableStateOf("123456") }
+fun LoginScreen(
+    modifier: Modifier = Modifier,
+    onNavigateToRegister: () -> Unit = {},
+    onForgotPassword: () -> Unit = {},
+    onLoginSuccess: (email: String, password: String) -> Unit = { _, _ -> },
+    onBiometricAuth: () -> Unit = {},
+    loginError: String? = null
+) {
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
 
     var emailError by remember { mutableStateOf<String?>(null) }
     var passwordError by remember { mutableStateOf<String?>(null) }
@@ -63,7 +69,7 @@ fun LoginScreen(modifier: Modifier = Modifier, onNavigateToRegister: () -> Unit 
         }
 
         if (isValid) {
-            onLoginSuccess()
+            onLoginSuccess(email, password)
         }
     }
 
@@ -128,7 +134,20 @@ fun LoginScreen(modifier: Modifier = Modifier, onNavigateToRegister: () -> Unit 
                 errorMessage = passwordError
             )
 
-            Spacer(modifier = Modifier.height(36.dp))
+            Spacer(modifier = Modifier.height(24.dp))
+
+            if (loginError != null) {
+                Text(
+                    text = loginError,
+                    fontFamily = PlusJakartaSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 14.sp,
+                    color = Color(0xFFD32F2F),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+            }
 
             Button(
                 onClick = { validateAndLogin() },

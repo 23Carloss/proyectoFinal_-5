@@ -6,6 +6,7 @@ import androidx.room.PrimaryKey
 @Entity(tableName = "outfit_items")
 data class OutfitEntity(
     @PrimaryKey val id: String,
+    val userEmail: String = "current_user",
     val title: String,
     val category: String,
     val itemsCountText: String,

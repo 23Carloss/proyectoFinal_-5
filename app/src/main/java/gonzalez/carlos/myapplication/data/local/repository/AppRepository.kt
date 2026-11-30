@@ -9,7 +9,7 @@ class AppRepository(
     private val database: AppDatabase
 ){
     val allClothing:  Flow<List<ClothingEntity>> =
-        database.clothingDao().getAllClothing()
+        database.clothingDao().getAllClothing("current_user")
     suspend fun saveClothing(clothing: ClothingEntity){
         database.clothingDao().insertClothing(clothing)
     }
@@ -18,7 +18,7 @@ class AppRepository(
     }
 
     val allOutfits: Flow<List<OutfitEntity>> =
-        database.outfitDao().getAllOutfits()
+        database.outfitDao().getAllOutfits("current_user")
 
     suspend fun saveOutfit(outfit: OutfitEntity){
         database.outfitDao().insertOutfit(outfit)
@@ -33,5 +33,3 @@ class AppRepository(
         database.userDao().insertOrUpdateUser(user)
     }
 }
-
-

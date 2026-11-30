@@ -27,14 +27,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import gonzalez.carlos.myapplication.data.ClothingItem
+import gonzalez.carlos.myapplication.data.OutfitItem
 import gonzalez.carlos.myapplication.data.sampleClothingItems
 import gonzalez.carlos.myapplication.ui.theme.*
 
 @Composable
 fun CrearOutfitScreen(
     modifier: Modifier = Modifier,
+    availableItems: List<ClothingItem> = emptyList(),
     onBackClick: () -> Unit = {},
-    onSaveSuccess: () -> Unit = {},
+    onSaveSuccess: (OutfitItem) -> Unit = {},
     onSelectFromClosetClick: () -> Unit = {},
     selectedNavTab: Int = 1,
     onNavTabSelected: (Int) -> Unit = {}
@@ -47,7 +50,7 @@ fun CrearOutfitScreen(
     var saveToFavorites by remember { mutableStateOf(false) }
 
     var selectedItemIds by remember { mutableStateOf(setOf<String>()) }
-    val availableItems = sampleClothingItems
+    val itemsToDisplay = availableItems
 
     Box(
         modifier = modifier
@@ -187,7 +190,7 @@ fun CrearOutfitScreen(
                 Column(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    availableItems.take(3).forEach { item ->
+                    itemsToDisplay.forEach { item ->
                         val isSelected = selectedItemIds.contains(item.id)
                         Surface(modifier = Modifier.fillMaxWidth()
                                 .clickable {
@@ -537,7 +540,47 @@ fun CrearOutfitScreen(
                 Spacer(modifier = Modifier.height(28.dp))
 
                 Button(
-                    onClick = onSaveSuccess,
+                    onClick = {
+                        val parsedTags = tagsInput.split(",")
+                            .map { it.trim() }
+                            .filter { it.isNotBlank() }
+
+                        val outfitColorHex = when (outfitColor) {
+                            "Camel" -> Color(0xFFC19A6B)
+                            "Negro" -> Color(0xFF212121)
+                            "Blanco" -> Color(0xFFFFFFFF)
+                            "Beige" -> Color(0xFFF5F5DC)
+                            "Gris" -> Color(0xFF757575)
+                            "Azul" -> Color(0xFF1976D2)
+                            "Azul Marino" -> Color(0xFF0D47A1)
+                            "Rojo" -> Color(0xFFD32F2F)
+                            "Vino" -> Color(0xFF880E4F)
+                            "Verde" -> Color(0xFF388E3C)
+                            "Verde Olivo" -> Color(0xFF558B2F)
+                            "Rosa" -> Color(0xFFE91E63)
+                            "Morado" -> Color(0xFF7B1FA2)
+                            "Amarillo" -> Color(0xFFFBC02D)
+                            "Naranja" -> Color(0xFFF57C00)
+                            "Marrón" -> Color(0xFF5D4037)
+                            "Mostaza" -> Color(0xFFE65100)
+                            "Turquesa" -> Color(0xFF00ACC1)
+                            else -> Color(0xFFC87A4B)
+                        }
+
+                        val newOutfit = OutfitItem(
+                            id = java.util.UUID.randomUUID().toString(),
+                            title = outfitName.ifBlank { "Mi Outfit" },
+                            category = "General",
+                            itemsCountText = "${selectedItemIds.size} prendas",
+                            tags = if (parsedTags.isNotEmpty()) parsedTags else listOf("Casual"),
+                            dotColor = outfitColorHex,
+                            isFavorite = saveToFavorites,
+                            isMine = true,
+                            author = "Usuario",
+                            purchaseLink = purchaseLink.ifBlank { null }
+                        )
+                        onSaveSuccess(newOutfit)
+                    },
                     modifier = Modifier.fillMaxWidth()
                         .height(52.dp),
                     shape = RoundedCornerShape(12.dp),

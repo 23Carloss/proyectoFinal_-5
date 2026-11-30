@@ -45,6 +45,7 @@ import gonzalez.carlos.myapplication.ui.theme.*
 @Composable
 fun SeleccionarPrenda(
     modifier: Modifier = Modifier,
+    clothingItems: List<ClothingItem> = emptyList(),
     onBackClick: () -> Unit = {},
     onItemClick: (ClothingItem) -> Unit = {},
     selectedNavTab: Int = 1,
@@ -54,7 +55,9 @@ fun SeleccionarPrenda(
     var selectedCategory by remember { mutableStateOf("Todos") }
     val categories = listOf("Todos", "Camisas", "Pantalones", "Zapatos")
 
-    val displayedItems = sampleClothingItems.filter { item ->
+    val itemsToDisplay = clothingItems
+
+    val displayedItems = itemsToDisplay.filter { item ->
         val matchesCategory = if (selectedCategory == "Todos") true else item.category.equals(selectedCategory, ignoreCase = true)
         val matchesSearch = searchQuery.isEmpty() || item.title.contains(searchQuery, ignoreCase = true) || item.brand.contains(searchQuery, ignoreCase = true)
         matchesCategory && matchesSearch

@@ -30,11 +30,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import gonzalez.carlos.myapplication.R
 import gonzalez.carlos.myapplication.data.OutfitItem
+import gonzalez.carlos.myapplication.data.UserProfile
 import gonzalez.carlos.myapplication.data.sampleOutfitItems
 import gonzalez.carlos.myapplication.data.sampleUserProfile
 import gonzalez.carlos.myapplication.ui.theme.*
@@ -42,6 +44,8 @@ import gonzalez.carlos.myapplication.ui.theme.*
 @Composable
 fun OutfitsScreen(
     modifier: Modifier = Modifier,
+    userProfile: UserProfile = sampleUserProfile,
+    outfitsList: List<OutfitItem> = emptyList(),
     onOutfitClick: (OutfitItem) -> Unit = {},
     onAddClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
@@ -51,11 +55,13 @@ fun OutfitsScreen(
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("Todos") }
     var filterSource by remember { mutableStateOf("mis") }
-    var outfitsList by remember { mutableStateOf(sampleOutfitItems) }
+
+    val actualOutfitsList = outfitsList
+    var localOutfits by remember(actualOutfitsList) { mutableStateOf(actualOutfitsList) }
 
     val categories = listOf("Todos", "Diario", "Noche", "Favoritos")
 
-    val displayedOutfits = outfitsList.filter { item ->
+    val displayedOutfits = localOutfits.filter { item ->
         val matchesSource = if (filterSource == "mis") item.isMine else !item.isMine
         val matchesCategory = when (selectedCategory) {
             "Todos" -> true
@@ -107,7 +113,7 @@ fun OutfitsScreen(
                         color = DarkBrown
                     )
                     Text(
-                        text = "Bienvenido, ${sampleUserProfile.name}!",
+                        text = "Bienvenido, ${userProfile.name}!",
                         fontFamily = PlusJakartaSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
@@ -302,25 +308,64 @@ fun OutfitsScreen(
                     .weight(1f)
                     .fillMaxWidth()
             ) {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(2),
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 80.dp)
-                ) {
-                    items(displayedOutfits) { outfit ->
-                        OutfitCard(
-                            item = outfit,
-                            onClick = { onOutfitClick(outfit) },
-                            onFavoriteToggle = {
-                                outfitsList = outfitsList.map {
-                                    if (it.id == outfit.id) it.copy(isFavorite = !it.isFavorite) else it
+                if (displayedOutfits.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Checkroom,
+                                contentDescription = null,
+                                tint = MediumBrown,
+                                modifier = Modifier.size(64.dp)
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text(
+                                text = "¡Añade tus outfits aquí!",
+                                fontFamily = PlusJakartaSansFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 18.sp,
+                                color = DarkBrown,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "Aún no tienes outfits creados. Combina tus prendas para crear y guardar tu primer look.",
+                                fontFamily = PlusJakartaSansFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 14.sp,
+                                color = MediumBrown,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                } else {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(2),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        contentPadding = PaddingValues(bottom = 80.dp)
+                    ) {
+                        items(displayedOutfits) { outfit ->
+                            OutfitCard(
+                                item = outfit,
+                                onClick = { onOutfitClick(outfit) },
+                                onFavoriteToggle = {
+                                    localOutfits = localOutfits.map {
+                                        if (it.id == outfit.id) it.copy(isFavorite = !it.isFavorite) else it
+                                    }
                                 }
-                            }
-                        )
+                            )
+                        }
                     }
                 }
 

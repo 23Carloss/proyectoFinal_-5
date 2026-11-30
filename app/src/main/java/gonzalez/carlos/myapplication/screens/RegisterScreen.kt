@@ -29,7 +29,7 @@ import java.util.Calendar
 fun RegisterScreen(
     modifier: Modifier = Modifier,
     onNavigateToLogin: () -> Unit = {},
-    onRegisterSuccess: () -> Unit = {}
+    onRegisterSuccess: (name: String, email: String, password: String) -> Unit = { _, _, _ -> }
 ) {
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
@@ -116,7 +116,7 @@ fun RegisterScreen(
         }
 
         if (isValid) {
-            onRegisterSuccess()
+            onRegisterSuccess(name, email, password)
         }
     }
 

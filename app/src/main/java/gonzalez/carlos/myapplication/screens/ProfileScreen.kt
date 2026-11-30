@@ -41,13 +41,14 @@ fun ProfileScreen(
     userProfile: UserProfile = sampleUserProfile,
     onBackClick: () -> Unit = {},
     onEditPhotoClick: () -> Unit = {},
+    onSaveProfile: (UserProfile) -> Unit = {},
     onLogoutClick: () -> Unit = {},
     selectedNavTab: Int = 4,
     onNavTabSelected: (Int) -> Unit = {}
 ) {
-    var name by remember { mutableStateOf(userProfile.name) }
-    var phone by remember { mutableStateOf(userProfile.phone) }
-    var biometricsEnabled by remember { mutableStateOf(userProfile.isBiometricsEnabled) }
+    var name by remember(userProfile) { mutableStateOf(userProfile.name) }
+    var phone by remember(userProfile) { mutableStateOf(userProfile.phone) }
+    var biometricsEnabled by remember(userProfile) { mutableStateOf(userProfile.isBiometricsEnabled) }
 
     var isEditingInfo by remember { mutableStateOf(false) }
     var tempName by remember { mutableStateOf(name) }
@@ -257,6 +258,7 @@ fun ProfileScreen(
                                         name = tempName
                                         phone = tempPhone
                                         isEditingInfo = false
+                                        onSaveProfile(userProfile.copy(name = tempName, phone = tempPhone, isBiometricsEnabled = biometricsEnabled))
                                     },
                                     modifier = Modifier
                                         .weight(1f)

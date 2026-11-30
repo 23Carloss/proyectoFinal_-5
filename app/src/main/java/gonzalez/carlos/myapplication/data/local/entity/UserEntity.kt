@@ -8,7 +8,8 @@ data class UserEntity(
     @PrimaryKey val id: String = "current_user",
     val name: String,
     val email: String,
-    val phone: String,
-    val isBiometricsEnabled: Boolean,
-    val streakDays: Int
+    val phone: String = "",
+    val password: String = "",
+    val isBiometricsEnabled: Boolean = false,
+    val streakDays: Int = 1
 )

@@ -5,19 +5,20 @@ import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.local.AppDatabase
-import gonzalez.carlos.myapplication.data.local.dao.ClothingDao
-import gonzalez.carlos.myapplication.data.local.entity.ClothingEntity
+import gonzalez.carlos.myapplication.data.repository.AppRepository
 import gonzalez.carlos.myapplication.ui.utilities.AddClothingUiState
 import kotlinx.coroutines.launch
 
-class ClothViewModel(private val dao: ClothingDao) : ViewModel () {
+class ClothViewModel(private val repository: AppRepository) : ViewModel () {
 
     var uiState  by mutableStateOf(AddClothingUiState())
         private set
@@ -56,22 +57,28 @@ class ClothViewModel(private val dao: ClothingDao) : ViewModel () {
     }
     fun guardarPrenda(onSuccess: () -> Unit) {
         viewModelScope.launch {
-            val nuevaPrenda = ClothingEntity(
+            val colorParsed = try {
+                Color(android.graphics.Color.parseColor(uiState.color))
+            } catch (e: Exception) {
+                Color(0xFFC87A4B)
+            }
+
+            val nuevaPrenda = ClothingItem(
+                id = "0",
                 title = uiState.clothName,
                 category = uiState.category,
-                size = uiState.size,
-                dotColorHex = uiState.color,
                 brand = uiState.brand,
-                purchaseLink = uiState.purchaseLink,
+                size = uiState.size,
                 tags = uiState.tags,
-
+                dotColor = colorParsed,
+                totalUses = 0,
+                avgUsesPerMonth = "0",
+                purchaseLink = uiState.purchaseLink
             )
 
-
             try {
-                dao.insertClothing(nuevaPrenda)
-                Log.d("Prenda registrada",nuevaPrenda.toString())
-                Log.d("REGISTRO_PRENDA", "Prenda guardada con exito en Room")
+                repository.saveClothing(nuevaPrenda)
+                Log.d("REGISTRO_PRENDA", "Prenda guardada con exito en Room con usuario actual")
                 onSuccess()
             } catch (e: Exception) {
                 Log.e("REGISTRO_PRENDA", "Error al guardar en Room: ${e.message}", e)
@@ -83,15 +90,14 @@ class ClothViewModel(private val dao: ClothingDao) : ViewModel () {
             initializer {
                 val application = (this[APPLICATION_KEY] as Application)
                 val database = AppDatabase.getDatabase(application)
-                ClothViewModel(dao = database.clothingDao())
+                val repository = AppRepository(database)
+                ClothViewModel(repository = repository)
             }
         }
     }
 
     fun siguientePaso() {
-
         if (uiState.pasoActual == 1 && (uiState.clothName.isBlank() || uiState.category.isBlank())) {
-
             return
         }
         if (uiState.pasoActual < 3) {
@@ -104,5 +110,4 @@ class ClothViewModel(private val dao: ClothingDao) : ViewModel () {
             uiState = uiState.copy(pasoActual = uiState.pasoActual - 1)
         }
     }
-
 }
