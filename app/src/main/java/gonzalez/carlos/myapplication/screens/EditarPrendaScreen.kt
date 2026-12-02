@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.sp
 import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.sampleClothingItems
 import gonzalez.carlos.myapplication.ui.theme.*
+import gonzalez.carlos.myapplication.ui.utilities.AddClothingUiState
+import gonzalez.carlos.myapplication.viewModel.ClothViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -33,13 +35,21 @@ fun EditarPrendaScreen(
     onBackClick: () -> Unit = {},
     onSaveSuccess: () -> Unit = {},
     selectedNavTab: Int = 0,
-    onNavTabSelected: (Int) -> Unit = {}
-) {
+    onNavTabSelected: (Int) -> Unit = {},
+    viewModel: ClothViewModel,
+
+    ) {
+    //que reciba el viewModel y extraiga uiState y utilice las diferentes
+    //funciones "onChangexxxx" para los cambios que se realicen
+    val state = viewModel.uiState
+
     var title by remember { mutableStateOf(item.title) }
     var category by remember { mutableStateOf(item.category) }
     var brand by remember { mutableStateOf(item.brand) }
     var size by remember { mutableStateOf(item.size) }
-    var tagsInput by remember { mutableStateOf(item.tags.joinToString(", ")) }
+
+    //podemos mantener este para mostrar las etiquetas cambiar la parte de item y utilizar state.tags
+    var tagsInput by remember { mutableStateOf(state.tags.joinToString(", ")) }
 
     var titleError by remember { mutableStateOf<String?>(null) }
     var categoryError by remember { mutableStateOf<String?>(null) }
@@ -50,14 +60,14 @@ fun EditarPrendaScreen(
     fun validateAndSave() {
         var isValid = true
 
-        if (title.isBlank()) {
+        if (state.clothName.isBlank()) {
             titleError = "El nombre de la prenda es requerido"
             isValid = false
         } else {
             titleError = null
         }
 
-        if (category.isBlank()) {
+        if ( state.category.isBlank()) {
             categoryError = "Selecciona una categoría"
             isValid = false
         } else {
@@ -65,6 +75,7 @@ fun EditarPrendaScreen(
         }
 
         if (isValid) {
+
             onSaveSuccess()
         }
     }
@@ -170,10 +181,13 @@ fun EditarPrendaScreen(
                 // Nombre de la prenda
                 CustomTextField(
                     label = "Nombre de la prenda",
-                    value = title,
+                    value = state.clothName,
                     onValueChange = {
-                        title = it
+//                        state.clothName = it
+                        state.copy(clothName = it)
+                        viewModel.onClothNameChange(it)
                         if (titleError != null) titleError = null
+
                     },
                     errorMessage = titleError
                 )
@@ -213,11 +227,11 @@ fun EditarPrendaScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = if (category.isEmpty()) "Seleccionar categoría" else category,
+                                    text = if (state.category.isEmpty()) "Seleccionar categoría" else state.category,
                                     fontFamily = PlusJakartaSansFontFamily,
                                     fontWeight = FontWeight.Medium,
                                     fontSize = 14.sp,
-                                    color = if (category.isEmpty()) TextPlaceholder else DarkBrown
+                                    color = if (state.category.isEmpty()) TextPlaceholder else DarkBrown
                                 )
 
                                 ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedCategoryMenu)
@@ -241,7 +255,9 @@ fun EditarPrendaScreen(
                                         )
                                     },
                                     onClick = {
-                                        category = option
+//                                        category = option //cambiar aqui
+                                        viewModel.onStateChange(state.copy(clothName = it)
+                                        viewModel.onCategoryChange(state.brand)
                                         expandedCategoryMenu = false
                                         if (categoryError != null) categoryError = null
                                     },
@@ -268,8 +284,8 @@ fun EditarPrendaScreen(
                 // Marca
                 CustomTextField(
                     label = "Marca",
-                    value = brand,
-                    onValueChange = { brand = it }
+                    value = state.brand, //cambiar aqui
+                    onValueChange = {viewModel.onMarcaChange(state.brand)}
                 )
 
                 Spacer(modifier = Modifier.height(14.dp))
@@ -277,7 +293,7 @@ fun EditarPrendaScreen(
                 // Talla
                 CustomTextField(
                     label = "Talla",
-                    value = size,
+                    value = size, //cambiar aqui
                     onValueChange = { size = it }
                 )
 
@@ -286,7 +302,7 @@ fun EditarPrendaScreen(
                 // Etiquetas
                 CustomTextField(
                     label = "Etiquetas (separadas por coma)",
-                    value = tagsInput,
+                    value = tagsInput, //cambiar aqui
                     onValueChange = { tagsInput = it }
                 )
 

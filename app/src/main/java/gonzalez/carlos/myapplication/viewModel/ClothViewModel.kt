@@ -16,45 +16,58 @@ import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.local.AppDatabase
 import gonzalez.carlos.myapplication.data.repository.AppRepository
 import gonzalez.carlos.myapplication.ui.utilities.AddClothingUiState
+import gonzalez.carlos.myapplication.ui.utilities.EditClothUiState
 import kotlinx.coroutines.launch
 
 class ClothViewModel(private val repository: AppRepository) : ViewModel () {
 
-    var uiState  by mutableStateOf(AddClothingUiState())
+    var uiState by mutableStateOf(AddClothingUiState())
         private set
-    fun onClothNameChange(newName: String){
+
+    fun onClothNameChange(newName: String) {
         uiState = uiState.copy(clothName = newName)
     }
-    fun onPurchaseLinkChange(newLink: String){
+
+    fun onPurchaseLinkChange(newLink: String) {
         uiState = uiState.copy(purchaseLink = newLink)
     }
-    fun onColorChange(newColor: String){
+
+    fun onColorChange(newColor: String) {
         uiState = uiState.copy(color = newColor)
     }
-    fun onIsEstampadoChange(isEstampado: Boolean){
+
+    fun onIsEstampadoChange(isEstampado: Boolean) {
         uiState = uiState.copy(isEstampado = isEstampado)
     }
-    fun onTemporadaChange(newTemporada: String){
+
+    fun onTemporadaChange(newTemporada: String) {
         uiState = uiState.copy(temporada = newTemporada)
     }
-    fun onTagsSelectedChange(newTags: List<String>){
+
+    fun onTagsSelectedChange(newTags: List<String>) {
         uiState = uiState.copy(tags = newTags)
     }
-    fun onMarcaChange(newMarca: String){
+
+    fun onMarcaChange(newMarca: String) {
         uiState = uiState.copy(brand = newMarca)
     }
-    fun onSizeChange(newSize: String){
-        uiState =uiState.copy(size = newSize)
+
+    fun onSizeChange(newSize: String) {
+        uiState = uiState.copy(size = newSize)
     }
-    fun onCategoryChange(newCategory: String){
+
+    fun onCategoryChange(newCategory: String) {
         uiState = uiState.copy(category = newCategory)
     }
-    fun onFormalidadChange(newFormalidad: String){
-        uiState=uiState.copy(formalidad = newFormalidad)
+
+    fun onFormalidadChange(newFormalidad: String) {
+        uiState = uiState.copy(formalidad = newFormalidad)
     }
+
     fun actualizarEstado(nuevoEstado: AddClothingUiState) {
         uiState = nuevoEstado
     }
+
     fun guardarPrenda(onSuccess: () -> Unit) {
         viewModelScope.launch {
             val colorParsed = try {
@@ -85,6 +98,7 @@ class ClothViewModel(private val repository: AppRepository) : ViewModel () {
             }
         }
     }
+
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
@@ -96,18 +110,49 @@ class ClothViewModel(private val repository: AppRepository) : ViewModel () {
         }
     }
 
-    fun siguientePaso() {
-        if (uiState.pasoActual == 1 && (uiState.clothName.isBlank() || uiState.category.isBlank())) {
-            return
-        }
-        if (uiState.pasoActual < 3) {
-            uiState = uiState.copy(pasoActual = uiState.pasoActual + 1)
+    fun editarPrenda(onSuccess: () -> Unit, idCloth: Int) {
+        viewModelScope.launch {
+            val colorParsed = try {
+                Color(android.graphics.Color.parseColor(uiState.color))
+            } catch (e: Exception) {
+                Color(0xFFC87A4B)
+            }
+            val prendaEditada = ClothingItem(
+                id = idCloth.toString(),
+                title = uiState.clothName,
+                category = uiState.category,
+                brand = uiState.brand,
+                size = uiState.size,
+                tags = uiState.tags,
+                dotColor = colorParsed,
+                totalUses = 0,
+                avgUsesPerMonth = "0",
+                purchaseLink = uiState.purchaseLink
+            )
+            try {
+                repository.editClothing(prendaEditada)
+                Log.d("Editar Prenda", "Prenda editada con exito en Room con usuario actual")
+                onSuccess()
+            } catch (e: Exception) {
+                Log.e("Editar Prenda", "Error al editar en Room: ${e.message}", e)
+
+            }
         }
     }
 
-    fun pasoAnterior() {
-        if (uiState.pasoActual > 1) {
-            uiState = uiState.copy(pasoActual = uiState.pasoActual - 1)
+        fun siguientePaso() {
+            if (uiState.pasoActual == 1 && (uiState.clothName.isBlank() || uiState.category.isBlank())) {
+                return
+            }
+            if (uiState.pasoActual < 3) {
+                uiState = uiState.copy(pasoActual = uiState.pasoActual + 1)
+            }
+        }
+
+        fun pasoAnterior() {
+            if (uiState.pasoActual > 1) {
+                uiState = uiState.copy(pasoActual = uiState.pasoActual - 1)
+            }
         }
     }
-}
+

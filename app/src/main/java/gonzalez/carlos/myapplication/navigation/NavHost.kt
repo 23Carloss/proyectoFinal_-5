@@ -157,6 +157,8 @@ fun AppNavigation(
             val item = activeClothingList.find { it.id == detail.itemId } ?: activeClothingList.firstOrNull() ?: ClothingItem(
                 id = detail.itemId, title = "Prenda", category = "General", brand = "", size = "", tags = emptyList(), dotColor = Color.Gray, totalUses = 0, avgUsesPerMonth = "0"
             )
+            val viewModel: ClothViewModel = viewModel(factory = ClothViewModel.Factory)
+
 
             EditarPrendaScreen(
                 item = item,
@@ -166,7 +168,8 @@ fun AppNavigation(
                     navController.popBackStack()
                 },
                 selectedNavTab = 0,
-                onNavTabSelected = navigateToTab
+                onNavTabSelected = navigateToTab,
+                viewModel = viewModel
             )
         }
 

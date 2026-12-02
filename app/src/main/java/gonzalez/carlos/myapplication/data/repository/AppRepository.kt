@@ -85,6 +85,26 @@ class AppRepository(private val database: AppDatabase) {
         database.clothingDao().insertClothing(entity)
     }
 
+    suspend fun editClothing(item: ClothingItem){
+        val user = database.userDao().getCurrentUser()
+        val email = user?.email ?: ""
+        val entity = ClothingEntity(
+            id = item.id.toIntOrNull() ?: 0,
+            userEmail = email,
+            title = item.title,
+            category = item.category,
+            brand = item.brand,
+            size = item.size,
+            tags = item.tags,
+            dotColorHex = String.format("#%08X", item.dotColor.toArgb()),
+            totalUses = item.totalUses,
+            avgUsesPerMonth = item.avgUsesPerMonth,
+            purchaseLink = item.purchaseLink
+        )
+        database.clothingDao().updateClothing(entity)
+
+    }
+
     suspend fun deleteClothing(item: ClothingItem) {
         val user = database.userDao().getCurrentUser()
         val email = user?.email ?: ""
