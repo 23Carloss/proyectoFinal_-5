@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.sp
 import gonzalez.carlos.myapplication.R
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.ui.platform.LocalContext
 import gonzalez.carlos.myapplication.component.PrendaImage
 import gonzalez.carlos.myapplication.data.UserProfile
 import gonzalez.carlos.myapplication.data.sampleUserProfile
@@ -50,6 +49,12 @@ fun ProfileScreen(
     selectedNavTab: Int = 4,
     onNavTabSelected: (Int) -> Unit = {}
 ) {
+    val galleryPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        uri?.let {
+            onSaveProfile(userProfile.copy(pfpUri = it.toString()))
+        }
+    }
+
     var name by remember(userProfile) { mutableStateOf(userProfile.name) }
     var phone by remember(userProfile) { mutableStateOf(userProfile.phone) }
     var biometricsEnabled by remember(userProfile) { mutableStateOf(userProfile.isBiometricsEnabled) }
@@ -57,19 +62,6 @@ fun ProfileScreen(
     var isEditingInfo by remember { mutableStateOf(false) }
     var tempName by remember { mutableStateOf(name) }
     var tempPhone by remember { mutableStateOf(phone) }
-
-    val context = LocalContext.current
-    val galleryPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri?.let {
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(
-                    it,
-                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-            }
-            onSaveProfile(userProfile.copy(pfpUri = it.toString()))
-        }
-    }
 
     Box(
         modifier = modifier
@@ -121,7 +113,7 @@ fun ProfileScreen(
                         .size(110.dp)
                         .clip(CircleShape)
                         .background(Color(0xFFCC0000))
-                        .clickable { galleryPicker.launch(arrayOf("image/*")) },
+                        .clickable { galleryPicker.launch("image/*") },
                     contentAlignment = Alignment.Center
                 ) {
                     PrendaImage(
@@ -193,7 +185,7 @@ fun ProfileScreen(
                     color = MediumBrown,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.clickable {
-                        galleryPicker.launch(arrayOf("image/*"))
+                        galleryPicker.launch("image/*")
                         onEditPhotoClick()
                     }
                 )
