@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import com.kizitonwose.calendar.core.CalendarDay
 import com.kizitonwose.calendar.core.DayPosition
 import gonzalez.carlos.myapplication.data.OutfitItem
+import gonzalez.carlos.myapplication.data.sampleOutfitItems
 import gonzalez.carlos.myapplication.ui.theme.BackgroundCream
 import gonzalez.carlos.myapplication.ui.theme.DarkBrown
 import gonzalez.carlos.myapplication.ui.theme.FieldBackground
@@ -188,6 +189,6 @@ fun OutfitCard(
 @Preview
 @Composable
 fun PreviewOutfitCard(){
-
-    OutfitCard()
+    val outfitItem= sampleOutfitItems[1]
+    OutfitCard(outfitItem,{}, {},false,false)
 }

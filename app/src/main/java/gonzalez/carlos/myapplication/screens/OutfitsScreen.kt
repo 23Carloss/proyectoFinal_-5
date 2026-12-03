@@ -46,7 +46,8 @@ import gonzalez.carlos.myapplication.ui.theme.*
 fun OutfitsScreen(
     modifier: Modifier = Modifier,
     userProfile: UserProfile = sampleUserProfile,
-    outfitsList: List<OutfitItem> = emptyList(),
+    //outfitsList: List<OutfitItem> = emptyList()
+    outfitsList: List<OutfitItem> = sampleOutfitItems,
     onOutfitClick: (OutfitItem) -> Unit = {},
     onAddClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
