@@ -25,8 +25,9 @@ import androidx.compose.ui.text.input.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.*
+import androidx.biometric.BiometricManager
+import androidx.compose.ui.platform.LocalContext
 import gonzalez.carlos.myapplication.R
-import gonzalez.carlos.myapplication.data.sampleUserProfile
 import gonzalez.carlos.myapplication.ui.theme.*
 
 @Composable
@@ -38,6 +39,36 @@ fun LoginScreen(
     onBiometricAuth: () -> Unit = {},
     loginError: String? = null
 ) {
+    val context = LocalContext.current
+    var authStatus by remember { mutableStateOf<String?>(null) }
+    var isBiometricAvailable by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        val biometricManager = BiometricManager.from(context)
+        when (biometricManager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.BIOMETRIC_WEAK)) {
+            BiometricManager.BIOMETRIC_SUCCESS -> {
+                authStatus = "Biométricos disponibles, presiona el botón"
+                isBiometricAvailable = true
+            }
+            BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE -> {
+                authStatus = "El celular no cuenta con sensor biométrico"
+                isBiometricAvailable = false
+            }
+            BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE -> {
+                authStatus = "La biometría no se encuentra disponible, inicia con tus credenciales"
+                isBiometricAvailable = false
+            }
+            BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> {
+                authStatus = "No hay datos biométricos disponibles en el dispositivo, Ve a configuraciones y agrega uno"
+                isBiometricAvailable = false
+            }
+            else -> {
+                authStatus = "Estado biométrico desconocido"
+                isBiometricAvailable = false
+            }
+        }
+    }
+
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
 
@@ -88,11 +119,10 @@ fun LoginScreen(
         ) {
             Spacer(modifier = Modifier.height(10.dp))
 
-            // TEMPLATE DEL ICONO
             Image(
-                painter = painterResource(id = R.drawable.cat_placeholder),
-                contentDescription = "Mascota de Bienvenida",
-                contentScale = ContentScale.Crop,
+                painter = painterResource(id = R.drawable.logo),
+                contentDescription = "Logo de CloudCloset",
+                contentScale = ContentScale.Fit,
                 modifier = Modifier.size(130.dp).clip(RoundedCornerShape(16.dp)))
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -203,6 +233,19 @@ fun LoginScreen(
                         color = Color.White
                     )
                 }
+            }
+
+            if (authStatus != null) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = authStatus ?: "",
+                    fontFamily = PlusJakartaSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp,
+                    color = if (isBiometricAvailable) Color(0xFF2E7D32) else MediumBrown,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
             Spacer(modifier = Modifier.height(20.dp))

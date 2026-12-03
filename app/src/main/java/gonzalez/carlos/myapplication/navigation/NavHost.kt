@@ -12,6 +12,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import androidx.compose.ui.graphics.Color
+import androidx.fragment.app.FragmentActivity
+import gonzalez.carlos.myapplication.ui.utilities.BiometricHelper
 import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.OutfitItem
 import gonzalez.carlos.myapplication.data.local.AppDatabase
@@ -85,8 +87,26 @@ fun AppNavigation(
                     }
                 },
                 onBiometricAuth = {
-                    navController.navigate(InicioRoute) {
-                        popUpTo<LoginRoute> { inclusive = true }
+                    val activity = context as? FragmentActivity
+                    if (activity != null && BiometricHelper.isBiometricAvailable(activity)) {
+                        BiometricHelper.showBiometricPrompt(
+                            activity = activity,
+                            title = "Acceso Biométrico",
+                            subtitle = "Escanea tu huella digital para iniciar sesión",
+                            onSuccess = {
+                                coroutineScope.launch {
+                                    loginError = null
+                                    navController.navigate(InicioRoute) {
+                                        popUpTo<LoginRoute> { inclusive = true }
+                                    }
+                                }
+                            },
+                            onError = { err ->
+                                loginError = err
+                            }
+                        )
+                    } else {
+                        loginError = "La autenticación biométrica no está disponible o configurada en este dispositivo."
                     }
                 },
                 loginError = loginError
