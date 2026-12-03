@@ -12,5 +12,6 @@ data class ClothingItem(
     val dotColor: Color,
     val totalUses: Int,
     val avgUsesPerMonth: String,
-    val purchaseLink: String? = null
+    val purchaseLink: String? = null,
+    val imageUri: String? = null
 )

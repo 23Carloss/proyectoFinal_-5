@@ -17,14 +17,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.sampleClothingItems
+import gonzalez.carlos.myapplication.component.FotoPrenda
 import gonzalez.carlos.myapplication.ui.theme.*
-import gonzalez.carlos.myapplication.ui.utilities.AddClothingUiState
+import gonzalez.carlos.myapplication.ui.utilities.ClothingUiState
 import gonzalez.carlos.myapplication.viewModel.ClothViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -36,20 +38,23 @@ fun EditarPrendaScreen(
     onSaveSuccess: () -> Unit = {},
     selectedNavTab: Int = 0,
     onNavTabSelected: (Int) -> Unit = {},
-    viewModel: ClothViewModel,
+    viewModel: ClothViewModel? = null,
 
     ) {
-    //que reciba el viewModel y extraiga uiState y utilice las diferentes
-    //funciones "onChangexxxx" para los cambios que se realicen
-    val state = viewModel.uiState
+    LaunchedEffect(item.id) {
+        viewModel?.SetClothForEditing(item)
+    }
 
-    var title by remember { mutableStateOf(item.title) }
-    var category by remember { mutableStateOf(item.category) }
-    var brand by remember { mutableStateOf(item.brand) }
-    var size by remember { mutableStateOf(item.size) }
-
-    //podemos mantener este para mostrar las etiquetas cambiar la parte de item y utilizar state.tags
-    var tagsInput by remember { mutableStateOf(state.tags.joinToString(", ")) }
+    val state = viewModel?.uiState ?: ClothingUiState(
+        clothName = item.title,
+        category = item.category,
+        brand = item.brand,
+        size = item.size,
+        tags = item.tags,
+        purchaseLink = item.purchaseLink.orEmpty(),
+        imageUri = item.imageUri
+    )
+    var tagsInput by remember(item.id) { mutableStateOf(item.tags.joinToString(", ")) }
 
     var titleError by remember { mutableStateOf<String?>(null) }
     var categoryError by remember { mutableStateOf<String?>(null) }
@@ -76,7 +81,11 @@ fun EditarPrendaScreen(
 
         if (isValid) {
 
-            onSaveSuccess()
+            if (viewModel != null) {
+                viewModel.EditCloth(item, onSaveSuccess)
+            } else {
+                onSaveSuccess()
+            }
         }
     }
 
@@ -140,41 +149,12 @@ fun EditarPrendaScreen(
                     .padding(horizontal = 20.dp, vertical = 8.dp)
             ) {
                 // Foto de la prenda
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(180.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xFF3E2A1E)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Checkroom,
-                            contentDescription = null,
-                            tint = Color.White.copy(alpha = 0.3f),
-                            modifier = Modifier.size(64.dp)
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Surface(
-                            modifier = Modifier.clickable { },
-                            shape = RoundedCornerShape(20.dp),
-                            color = MediumBrown
-                        ) {
-                            Text(
-                                text = "Cambiar Foto",
-                                fontFamily = PlusJakartaSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 12.sp,
-                                color = Color.White,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-                            )
-                        }
+                FotoPrenda(
+                    imageUri = state.imageUri,
+                    onImageSelected = { selected ->
+                        viewModel?.actualizarEstado(state.copy(imageUri = selected))
                     }
-                }
+                )
 
                 Spacer(modifier = Modifier.height(20.dp))
 
@@ -183,11 +163,8 @@ fun EditarPrendaScreen(
                     label = "Nombre de la prenda",
                     value = state.clothName,
                     onValueChange = {
-//                        state.clothName = it
-                        state.copy(clothName = it)
-                        viewModel.onClothNameChange(it)
+                        viewModel?.onClothNameChange(it)
                         if (titleError != null) titleError = null
-
                     },
                     errorMessage = titleError
                 )
@@ -255,9 +232,7 @@ fun EditarPrendaScreen(
                                         )
                                     },
                                     onClick = {
-//                                        category = option //cambiar aqui
-                                        viewModel.onStateChange(state.copy(clothName = it)
-                                        viewModel.onCategoryChange(state.brand)
+                                        viewModel?.onCategoryChange(option)
                                         expandedCategoryMenu = false
                                         if (categoryError != null) categoryError = null
                                     },
@@ -284,8 +259,8 @@ fun EditarPrendaScreen(
                 // Marca
                 CustomTextField(
                     label = "Marca",
-                    value = state.brand, //cambiar aqui
-                    onValueChange = {viewModel.onMarcaChange(state.brand)}
+                    value = state.brand,
+                    onValueChange = { viewModel?.onMarcaChange(it) }
                 )
 
                 Spacer(modifier = Modifier.height(14.dp))
@@ -293,8 +268,8 @@ fun EditarPrendaScreen(
                 // Talla
                 CustomTextField(
                     label = "Talla",
-                    value = size, //cambiar aqui
-                    onValueChange = { size = it }
+                    value = state.size,
+                    onValueChange = { viewModel?.onSizeChange(it) }
                 )
 
                 Spacer(modifier = Modifier.height(14.dp))
@@ -302,8 +277,21 @@ fun EditarPrendaScreen(
                 // Etiquetas
                 CustomTextField(
                     label = "Etiquetas (separadas por coma)",
-                    value = tagsInput, //cambiar aqui
-                    onValueChange = { tagsInput = it }
+                    value = tagsInput,
+                    onValueChange = {
+                        tagsInput = it
+                        viewModel?.onTagsSelectedChange(
+                            it.split(",").map { tag -> tag.trim() }.filter { tag -> tag.isNotEmpty() }
+                        )
+                    }
+                )
+
+                CustomTextField(
+                    label = "Enlace de compra (Opcional)",
+                    value = state.purchaseLink,
+                    onValueChange = { viewModel?.onPurchaseLinkChange(it) },
+                    placeholder = "https://www.tienda.com/producto",
+                    keyboardType = KeyboardType.Uri
                 )
 
                 Spacer(modifier = Modifier.height(28.dp))

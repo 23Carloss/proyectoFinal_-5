@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -15,13 +16,12 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.local.AppDatabase
 import gonzalez.carlos.myapplication.data.repository.AppRepository
-import gonzalez.carlos.myapplication.ui.utilities.AddClothingUiState
-import gonzalez.carlos.myapplication.ui.utilities.EditClothUiState
+import gonzalez.carlos.myapplication.ui.utilities.ClothingUiState
 import kotlinx.coroutines.launch
 
 class ClothViewModel(private val repository: AppRepository) : ViewModel () {
 
-    var uiState by mutableStateOf(AddClothingUiState())
+    var uiState by mutableStateOf(ClothingUiState())
         private set
 
     fun onClothNameChange(newName: String) {
@@ -64,7 +64,7 @@ class ClothViewModel(private val repository: AppRepository) : ViewModel () {
         uiState = uiState.copy(formalidad = newFormalidad)
     }
 
-    fun actualizarEstado(nuevoEstado: AddClothingUiState) {
+    fun actualizarEstado(nuevoEstado: ClothingUiState) {
         uiState = nuevoEstado
     }
 
@@ -86,7 +86,8 @@ class ClothViewModel(private val repository: AppRepository) : ViewModel () {
                 dotColor = colorParsed,
                 totalUses = 0,
                 avgUsesPerMonth = "0",
-                purchaseLink = uiState.purchaseLink
+                purchaseLink = uiState.purchaseLink,
+                imageUri = uiState.imageUri
             )
 
             try {
@@ -110,24 +111,37 @@ class ClothViewModel(private val repository: AppRepository) : ViewModel () {
         }
     }
 
-    fun editarPrenda(onSuccess: () -> Unit, idCloth: Int) {
+    fun SetClothForEditing(cloth: ClothingItem) {
+        val colorHex = String.format("#%08X", cloth.dotColor.toArgb())
+        uiState = uiState.copy(
+            clothName = cloth.title,
+            category = cloth.category,
+            brand = cloth.brand,
+            size = cloth.size,
+            tags = cloth.tags,
+            color = colorHex,
+            purchaseLink = cloth.purchaseLink.orEmpty(),
+            imageUri = cloth.imageUri
+        )
+    }
+
+    fun EditCloth(prendaOriginal: ClothingItem, onSuccess: () -> Unit) {
         viewModelScope.launch {
             val colorParsed = try {
                 Color(android.graphics.Color.parseColor(uiState.color))
             } catch (e: Exception) {
-                Color(0xFFC87A4B)
+                prendaOriginal.dotColor
             }
-            val prendaEditada = ClothingItem(
-                id = idCloth.toString(),
+
+            val prendaEditada = prendaOriginal.copy(
                 title = uiState.clothName,
                 category = uiState.category,
                 brand = uiState.brand,
                 size = uiState.size,
                 tags = uiState.tags,
                 dotColor = colorParsed,
-                totalUses = 0,
-                avgUsesPerMonth = "0",
-                purchaseLink = uiState.purchaseLink
+                purchaseLink = uiState.purchaseLink,
+                imageUri = uiState.imageUri
             )
             try {
                 repository.editClothing(prendaEditada)

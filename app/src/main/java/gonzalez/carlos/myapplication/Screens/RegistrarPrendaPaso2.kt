@@ -22,12 +22,12 @@ import gonzalez.carlos.myapplication.component.CampoTagsPrenda
 import gonzalez.carlos.myapplication.component.GrupoOpcionesPrenda
 import gonzalez.carlos.myapplication.component.IndicadorProgresoPrenda
 import gonzalez.carlos.myapplication.ui.theme.*
-import gonzalez.carlos.myapplication.ui.utilities.AddClothingUiState
+import gonzalez.carlos.myapplication.ui.utilities.ClothingUiState
 
 @Composable
 fun RegistrarPrendaPaso2(
-    state: AddClothingUiState,
-    onStateChange: (AddClothingUiState) -> Unit = {},
+    state: ClothingUiState,
+    onStateChange: (ClothingUiState) -> Unit = {},
     onAtrasClick: () -> Unit = {},
     onContinuarClick: () -> Unit = {}
 ) {

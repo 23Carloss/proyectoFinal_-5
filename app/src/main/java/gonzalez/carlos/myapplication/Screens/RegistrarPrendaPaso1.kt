@@ -9,7 +9,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -24,13 +23,13 @@ import gonzalez.carlos.myapplication.component.FotoPrenda
 import gonzalez.carlos.myapplication.component.IndicadorProgresoPrenda
 import gonzalez.carlos.myapplication.component.SelectorColores
 import gonzalez.carlos.myapplication.ui.theme.*
-import gonzalez.carlos.myapplication.ui.utilities.AddClothingUiState
+import gonzalez.carlos.myapplication.ui.utilities.ClothingUiState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RegistrarPrendaScreen(
-    state: AddClothingUiState,
-    onStateChange: (AddClothingUiState) -> Unit = {},
+    state: ClothingUiState,
+    onStateChange: (ClothingUiState) -> Unit = {},
     onAtrasClick: () -> Unit = {},
     onContinuarClick: () -> Unit = {}
 ) {
@@ -85,7 +84,10 @@ fun RegistrarPrendaScreen(
 
             Spacer(modifier = Modifier.height(18.dp))
 
-            FotoPrenda()
+            FotoPrenda(
+                imageUri = state.imageUri,
+                onImageSelected = { onStateChange(state.copy(imageUri = it)) }
+            )
 
             Spacer(modifier = Modifier.height(20.dp))
 

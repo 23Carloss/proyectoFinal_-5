@@ -16,5 +16,6 @@ data class ClothingEntity(
     val purchaseLink: String? = "",
     val totalUses: Int = 0,
     val dotColorHex: String? = null,
-    val avgUsesPerMonth: String? = null
+    val avgUsesPerMonth: String? = null,
+    val imageUri: String? = null
 )

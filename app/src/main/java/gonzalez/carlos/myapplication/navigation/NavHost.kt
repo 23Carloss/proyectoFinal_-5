@@ -163,10 +163,7 @@ fun AppNavigation(
             EditarPrendaScreen(
                 item = item,
                 onBackClick = { navController.popBackStack() },
-                onSaveSuccess = {
-                    coroutineScope.launch { repository.saveClothing(item) }
-                    navController.popBackStack()
-                },
+                onSaveSuccess = { navController.popBackStack() },
                 selectedNavTab = 0,
                 onNavTabSelected = navigateToTab,
                 viewModel = viewModel
