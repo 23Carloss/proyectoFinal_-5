@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import gonzalez.carlos.myapplication.component.FotoPrenda
 import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.OutfitItem
 import gonzalez.carlos.myapplication.data.sampleClothingItems
@@ -40,20 +41,21 @@ fun EditarOutfitScreen(
     outfit: OutfitItem = sampleOutfitItems.first(),
     availableItems: List<ClothingItem> = sampleClothingItems,
     onBackClick: () -> Unit = {},
-    onSaveSuccess: () -> Unit = {},
+    onSaveSuccess: (OutfitItem) -> Unit = {},
     onSelectFromClosetClick: () -> Unit = {},
     selectedNavTab: Int = 1,
     onNavTabSelected: (Int) -> Unit = {}
 ) {
-    var outfitName by remember { mutableStateOf(outfit.title) }
-    var purchaseLink by remember { mutableStateOf(outfit.purchaseLink ?: "") }
-    var category by remember { mutableStateOf(outfit.category) }
-    var outfitColor by remember { mutableStateOf("Camel") }
-    var tagsInput by remember { mutableStateOf(outfit.tags.joinToString(", ")) }
-    var isPrivate by remember { mutableStateOf(outfit.isMine) }
-    var saveToFavorites by remember { mutableStateOf(outfit.isFavorite) }
+    var outfitName by remember(outfit) { mutableStateOf(outfit.title) }
+    var outfitImageUri by remember(outfit) { mutableStateOf<String?>(outfit.imageUri) }
+    var purchaseLink by remember(outfit) { mutableStateOf(outfit.purchaseLink ?: "") }
+    var category by remember(outfit) { mutableStateOf(outfit.category) }
+    var outfitColor by remember(outfit) { mutableStateOf("Camel") }
+    var tagsInput by remember(outfit) { mutableStateOf(outfit.tags.joinToString(", ")) }
+    var isPrivate by remember(outfit) { mutableStateOf(outfit.isMine) }
+    var saveToFavorites by remember(outfit) { mutableStateOf(outfit.isFavorite) }
 
-    var selectedItemIds by remember { mutableStateOf(availableItems.take(2).map { it.id }.toSet()) }
+    var selectedItemIds by remember(outfit) { mutableStateOf(availableItems.take(2).map { it.id }.toSet()) }
     var outfitNameError by remember { mutableStateOf<String?>(null) }
 
     var expandedCategoryMenu by remember { mutableStateOf(false) }
@@ -64,7 +66,44 @@ fun EditarOutfitScreen(
             outfitNameError = "El nombre del outfit es requerido"
         } else {
             outfitNameError = null
-            onSaveSuccess()
+            val parsedTags = tagsInput.split(",")
+                .map { it.trim() }
+                .filter { it.isNotBlank() }
+
+            val outfitColorHex = when (outfitColor) {
+                "Camel" -> Color(0xFFC19A6B)
+                "Negro" -> Color(0xFF212121)
+                "Blanco" -> Color(0xFFFFFFFF)
+                "Beige" -> Color(0xFFF5F5DC)
+                "Gris" -> Color(0xFF757575)
+                "Azul" -> Color(0xFF1976D2)
+                "Azul Marino" -> Color(0xFF0D47A1)
+                "Rojo" -> Color(0xFFD32F2F)
+                "Vino" -> Color(0xFF880E4F)
+                "Verde" -> Color(0xFF388E3C)
+                "Verde Olivo" -> Color(0xFF558B2F)
+                "Rosa" -> Color(0xFFE91E63)
+                "Morado" -> Color(0xFF7B1FA2)
+                "Amarillo" -> Color(0xFFFBC02D)
+                "Naranja" -> Color(0xFFF57C00)
+                "Marrón" -> Color(0xFF5D4037)
+                "Mostaza" -> Color(0xFFE65100)
+                "Turquesa" -> Color(0xFF00ACC1)
+                else -> Color(0xFFC87A4B)
+            }
+
+            val updatedOutfit = outfit.copy(
+                title = outfitName,
+                category = category,
+                itemsCountText = "${selectedItemIds.size} prendas",
+                tags = if (parsedTags.isNotEmpty()) parsedTags else outfit.tags,
+                dotColor = outfitColorHex,
+                isFavorite = saveToFavorites,
+                isMine = true,
+                purchaseLink = purchaseLink.ifBlank { null },
+                imageUri = outfitImageUri
+            )
+            onSaveSuccess(updatedOutfit)
         }
     }
 
@@ -117,6 +156,13 @@ fun EditarOutfitScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp, vertical = 8.dp)
             ) {
+                FotoPrenda(
+                    imageUri = outfitImageUri,
+                    onImageSelected = { outfitImageUri = it }
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
                 Text(
                     text = "Nombre del outfit",
                     fontFamily = PlusJakartaSansFontFamily,

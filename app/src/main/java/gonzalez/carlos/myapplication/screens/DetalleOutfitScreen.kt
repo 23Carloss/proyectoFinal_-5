@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import gonzalez.carlos.myapplication.component.PrendaImage
 import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.OutfitItem
 import gonzalez.carlos.myapplication.data.sampleClothingItems
@@ -128,12 +129,18 @@ fun DetalleOutfitScreen(modifier: Modifier = Modifier, outfit: OutfitItem = samp
                                 .background(BackgroundCream),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.AutoAwesome,
-                                contentDescription = null,
-                                tint = IconColor.copy(alpha = 0.4f),
-                                modifier = Modifier.size(72.dp)
-                            )
+                            PrendaImage(
+                                imageUri = outfit.imageUri,
+                                modifier = Modifier.fillMaxSize(),
+                                contentDescription = "Foto de ${outfit.title}"
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.AutoAwesome,
+                                    contentDescription = null,
+                                    tint = IconColor.copy(alpha = 0.4f),
+                                    modifier = Modifier.size(72.dp)
+                                )
+                            }
                         }
 
                         Spacer(modifier = Modifier.height(14.dp))

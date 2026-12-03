@@ -50,7 +50,8 @@ class AppRepository(private val database: AppDatabase) {
                 isFavorite = entity.isFavorite,
                 isMine = entity.isMine,
                 author = entity.author,
-                purchaseLink = entity.purchaseLink
+                purchaseLink = entity.purchaseLink,
+                imageUri = entity.imageUri
             )
         }
     }
@@ -62,7 +63,8 @@ class AppRepository(private val database: AppDatabase) {
                 email = it.email,
                 phone = it.phone,
                 isBiometricsEnabled = it.isBiometricsEnabled,
-                streakDays = it.streakDays
+                streakDays = it.streakDays,
+                pfpUri = it.pfpUri
             )
         }
     }
@@ -142,7 +144,8 @@ class AppRepository(private val database: AppDatabase) {
             isFavorite = item.isFavorite,
             isMine = item.isMine,
             author = item.author,
-            purchaseLink = item.purchaseLink
+            purchaseLink = item.purchaseLink,
+            imageUri = item.imageUri
         )
         database.outfitDao().insertOutfit(entity)
     }
@@ -161,7 +164,8 @@ class AppRepository(private val database: AppDatabase) {
             isFavorite = item.isFavorite,
             isMine = item.isMine,
             author = item.author,
-            purchaseLink = item.purchaseLink
+            purchaseLink = item.purchaseLink,
+            imageUri = item.imageUri
         )
         database.outfitDao().deleteOutfit(entity)
     }
@@ -174,7 +178,8 @@ class AppRepository(private val database: AppDatabase) {
             phone = user.phone,
             password = password,
             isBiometricsEnabled = user.isBiometricsEnabled,
-            streakDays = user.streakDays
+            streakDays = user.streakDays,
+            pfpUri = user.pfpUri
         )
         database.userDao().insertOrUpdateUser(entity)
     }

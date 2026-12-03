@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import gonzalez.carlos.myapplication.component.FotoPrenda
 import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.OutfitItem
 import gonzalez.carlos.myapplication.data.sampleClothingItems
@@ -43,6 +44,7 @@ fun CrearOutfitScreen(
     onNavTabSelected: (Int) -> Unit = {}
 ) {
     var outfitName by remember { mutableStateOf("") }
+    var outfitImageUri by remember { mutableStateOf<String?>(null) }
     var outfitColor by remember { mutableStateOf("Camel") }
     var purchaseLink by remember { mutableStateOf("") }
     var tagsInput by remember { mutableStateOf("") }
@@ -110,6 +112,13 @@ fun CrearOutfitScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp, vertical = 8.dp)
             ) {
+                FotoPrenda(
+                    imageUri = outfitImageUri,
+                    onImageSelected = { outfitImageUri = it }
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
                 Text(
                     text = "Nombre del outfit",
                     fontFamily = PlusJakartaSansFontFamily,
@@ -577,7 +586,8 @@ fun CrearOutfitScreen(
                             isFavorite = saveToFavorites,
                             isMine = true,
                             author = "Usuario",
-                            purchaseLink = purchaseLink.ifBlank { null }
+                            purchaseLink = purchaseLink.ifBlank { null },
+                            imageUri = outfitImageUri
                         )
                         onSaveSuccess(newOutfit)
                     },

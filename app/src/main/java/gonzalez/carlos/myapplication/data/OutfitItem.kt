@@ -12,5 +12,6 @@ data class OutfitItem(
     val isFavorite: Boolean = false,
     val isMine: Boolean = true,
     val author: String = "Luis Pérez",
-    val purchaseLink: String? = null
+    val purchaseLink: String? = null,
+    val imageUri: String? = null
 )

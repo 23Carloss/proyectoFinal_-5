@@ -35,6 +35,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import gonzalez.carlos.myapplication.R
+import gonzalez.carlos.myapplication.component.PrendaImage
 import gonzalez.carlos.myapplication.data.OutfitItem
 import gonzalez.carlos.myapplication.data.UserProfile
 import gonzalez.carlos.myapplication.data.sampleOutfitItems
@@ -91,15 +92,22 @@ fun OutfitsScreen(
                     modifier = Modifier
                         .size(44.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF8B0000)),
+                        .background(Color(0xFF8B0000))
+                        .clickable { onProfileClick() },
                     contentAlignment = Alignment.Center
                 ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.profilepfp),
-                        contentDescription = "Avatar de Usuario",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize().clickable { onProfileClick() }
-                    )
+                    PrendaImage(
+                        imageUri = userProfile.pfpUri,
+                        modifier = Modifier.fillMaxSize(),
+                        contentDescription = "Avatar de Usuario"
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.profilepfp),
+                            contentDescription = "Avatar de Usuario",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.width(12.dp))
@@ -427,12 +435,18 @@ fun OutfitCard(
                     .background(BackgroundCream),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Checkroom,
-                    contentDescription = null,
-                    tint = IconColor.copy(alpha = 0.4f),
-                    modifier = Modifier.size(52.dp)
-                )
+                PrendaImage(
+                    imageUri = item.imageUri,
+                    modifier = Modifier.fillMaxSize(),
+                    contentDescription = "Foto de ${item.title}"
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Checkroom,
+                        contentDescription = null,
+                        tint = IconColor.copy(alpha = 0.4f),
+                        modifier = Modifier.size(52.dp)
+                    )
+                }
             }
 
             Column {

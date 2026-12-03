@@ -15,5 +15,6 @@ data class OutfitEntity(
     val isFavorite: Boolean,
     val isMine: Boolean,
     val author: String,
-    val purchaseLink: String? = null
+    val purchaseLink: String? = null,
+    val imageUri: String? = null
 )

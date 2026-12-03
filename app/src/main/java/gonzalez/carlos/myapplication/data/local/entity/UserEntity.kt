@@ -11,5 +11,6 @@ data class UserEntity(
     val phone: String = "",
     val password: String = "",
     val isBiometricsEnabled: Boolean = false,
-    val streakDays: Int = 1
+    val streakDays: Int = 1,
+    val pfpUri: String? = null
 )

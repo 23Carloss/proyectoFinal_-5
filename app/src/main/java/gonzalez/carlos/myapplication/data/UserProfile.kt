@@ -8,7 +8,8 @@ data class UserProfile(
     val phone: String,
     val pfp: Int = R.drawable.profilepfp,
     val isBiometricsEnabled: Boolean = true,
-    val streakDays: Int = 5
+    val streakDays: Int = 5,
+    val pfpUri: String? = null
 )
 
 val sampleUserProfile = UserProfile(

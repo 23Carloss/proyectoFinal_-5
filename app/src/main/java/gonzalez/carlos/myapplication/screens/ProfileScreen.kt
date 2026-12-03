@@ -31,6 +31,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import gonzalez.carlos.myapplication.R
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import gonzalez.carlos.myapplication.component.PrendaImage
 import gonzalez.carlos.myapplication.data.UserProfile
 import gonzalez.carlos.myapplication.data.sampleUserProfile
 import gonzalez.carlos.myapplication.ui.theme.*
@@ -53,6 +57,19 @@ fun ProfileScreen(
     var isEditingInfo by remember { mutableStateOf(false) }
     var tempName by remember { mutableStateOf(name) }
     var tempPhone by remember { mutableStateOf(phone) }
+
+    val context = LocalContext.current
+    val galleryPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    it,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+            onSaveProfile(userProfile.copy(pfpUri = it.toString()))
+        }
+    }
 
     Box(
         modifier = modifier
@@ -103,15 +120,22 @@ fun ProfileScreen(
                     modifier = Modifier
                         .size(110.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFFCC0000)),
+                        .background(Color(0xFFCC0000))
+                        .clickable { galleryPicker.launch(arrayOf("image/*")) },
                     contentAlignment = Alignment.Center
                 ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.profilepfp),
-                        contentDescription = "Foto de Perfil",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
+                    PrendaImage(
+                        imageUri = userProfile.pfpUri,
+                        modifier = Modifier.fillMaxSize(),
+                        contentDescription = "Foto de Perfil"
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.profilepfp),
+                            contentDescription = "Foto de Perfil",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
@@ -168,7 +192,10 @@ fun ProfileScreen(
                     fontSize = 14.sp,
                     color = MediumBrown,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.clickable { onEditPhotoClick() }
+                    modifier = Modifier.clickable {
+                        galleryPicker.launch(arrayOf("image/*"))
+                        onEditPhotoClick()
+                    }
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
