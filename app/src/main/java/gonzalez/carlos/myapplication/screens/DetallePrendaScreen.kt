@@ -19,6 +19,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.*
 import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.sampleClothingItems
+import gonzalez.carlos.myapplication.component.PrendaImage
 import gonzalez.carlos.myapplication.ui.theme.*
 
 @Composable
@@ -98,12 +99,18 @@ fun DetallePrendaScreen(
                                 .background(BackgroundCream),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Checkroom,
-                                contentDescription = null,
-                                tint = IconColor.copy(alpha = 0.4f),
-                                modifier = Modifier.size(80.dp)
-                            )
+                            PrendaImage(
+                                imageUri = item.imageUri,
+                                modifier = Modifier.fillMaxSize(),
+                                contentDescription = "Foto de ${item.title}"
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Checkroom,
+                                    contentDescription = null,
+                                    tint = IconColor.copy(alpha = 0.4f),
+                                    modifier = Modifier.size(80.dp)
+                                )
+                            }
                         }
 
                         Spacer(modifier = Modifier.height(14.dp))

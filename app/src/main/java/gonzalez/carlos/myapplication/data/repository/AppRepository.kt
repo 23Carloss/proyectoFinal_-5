@@ -30,7 +30,8 @@ class AppRepository(private val database: AppDatabase) {
                 dotColor = parseColor(entity.dotColorHex ?: ""),
                 totalUses = entity.totalUses,
                 avgUsesPerMonth = entity.avgUsesPerMonth ?: "0",
-                purchaseLink = entity.purchaseLink
+                purchaseLink = entity.purchaseLink,
+                imageUri = entity.imageUri
             )
         }
     }
@@ -80,7 +81,8 @@ class AppRepository(private val database: AppDatabase) {
             dotColorHex = String.format("#%08X", item.dotColor.toArgb()),
             totalUses = item.totalUses,
             avgUsesPerMonth = item.avgUsesPerMonth,
-            purchaseLink = item.purchaseLink
+            purchaseLink = item.purchaseLink,
+            imageUri = item.imageUri
         )
         database.clothingDao().insertClothing(entity)
     }
@@ -99,7 +101,8 @@ class AppRepository(private val database: AppDatabase) {
             dotColorHex = String.format("#%08X", item.dotColor.toArgb()),
             totalUses = item.totalUses,
             avgUsesPerMonth = item.avgUsesPerMonth,
-            purchaseLink = item.purchaseLink
+            purchaseLink = item.purchaseLink,
+            imageUri = item.imageUri
         )
         database.clothingDao().updateClothing(entity)
 
@@ -119,7 +122,8 @@ class AppRepository(private val database: AppDatabase) {
             dotColorHex = String.format("#%08X", item.dotColor.toArgb()),
             totalUses = item.totalUses,
             avgUsesPerMonth = item.avgUsesPerMonth,
-            purchaseLink = item.purchaseLink
+            purchaseLink = item.purchaseLink,
+            imageUri = item.imageUri
         )
         database.clothingDao().deleteClothing(entity)
     }

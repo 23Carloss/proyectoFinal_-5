@@ -37,6 +37,7 @@ import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.UserProfile
 import gonzalez.carlos.myapplication.data.sampleClothingItems
 import gonzalez.carlos.myapplication.data.sampleUserProfile
+import gonzalez.carlos.myapplication.component.PrendaImage
 import gonzalez.carlos.myapplication.ui.theme.*
 
 @Composable
@@ -331,12 +332,18 @@ fun ClothingCard(
                     .background(Color(0xFF2B1D15)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.Checkroom,
-                    contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.15f),
-                    modifier = Modifier.size(48.dp)
-                )
+                PrendaImage(
+                    imageUri = item.imageUri,
+                    modifier = Modifier.fillMaxSize(),
+                    contentDescription = "Foto de ${item.title}"
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Checkroom,
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = 0.15f),
+                        modifier = Modifier.size(48.dp)
+                    )
+                }
             }
 
             Column {
