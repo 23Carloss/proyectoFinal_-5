@@ -204,6 +204,20 @@ class AppRepository(private val database: AppDatabase) {
         return false
     }
 
+    suspend fun resetPassword(email: String, newPassword: String): Boolean {
+        val existing = database.userDao().getUserByEmail(email.trim())
+        if (existing != null) {
+            val updatedUser = existing.copy(password = newPassword)
+            database.userDao().insertOrUpdateUser(updatedUser)
+            val currentUser = database.userDao().getCurrentUser()
+            if (currentUser?.email == existing.email) {
+                database.userDao().insertOrUpdateUser(currentUser.copy(password = newPassword))
+            }
+            return true
+        }
+        return false
+    }
+
     private fun parseColor(colorHex: String): Color {
         return try {
             val colorInt = android.graphics.Color.parseColor(colorHex)

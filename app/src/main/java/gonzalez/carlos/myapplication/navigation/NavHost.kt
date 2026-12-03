@@ -95,7 +95,13 @@ fun AppNavigation(
 
         composable<ForgotPasswordRoute> {
             ForgotPasswordScreen(
-                onBackToLogin = { navController.popBackStack() }
+                onBackToLogin = { navController.popBackStack() },
+                onResetPassword = { email, newPassword, onResult ->
+                    coroutineScope.launch {
+                        val success = repository.resetPassword(email, newPassword)
+                        onResult(success)
+                    }
+                }
             )
         }
 

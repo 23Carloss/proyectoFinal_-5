@@ -29,21 +29,61 @@ import gonzalez.carlos.myapplication.ui.theme.*
 @Composable
 fun ForgotPasswordScreen(
     modifier: Modifier = Modifier,
-    onBackToLogin: () -> Unit = {}
+    onBackToLogin: () -> Unit = {},
+    onResetPassword: (email: String, newPassword: String, onResult: (Boolean) -> Unit) -> Unit = { _, _, _ -> }
 ) {
     var email by remember { mutableStateOf("") }
+    var newPassword by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+
     var emailError by remember { mutableStateOf<String?>(null) }
+    var newPasswordError by remember { mutableStateOf<String?>(null) }
+    var confirmPasswordError by remember { mutableStateOf<String?>(null) }
+
     var isSubmitted by remember { mutableStateOf(false) }
 
     fun validateAndSubmit() {
+        var isValid = true
         val emailRegex = Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,6}$")
+
         if (email.isBlank()) {
             emailError = "El correo electrónico es requerido"
+            isValid = false
         } else if (!emailRegex.matches(email.trim())) {
             emailError = "Ingresa un correo electrónico válido"
+            isValid = false
         } else {
             emailError = null
-            isSubmitted = true
+        }
+
+        if (newPassword.isBlank()) {
+            newPasswordError = "La nueva contraseña es requerida"
+            isValid = false
+        } else if (newPassword.length < 6) {
+            newPasswordError = "La contraseña debe tener al menos 6 caracteres"
+            isValid = false
+        } else {
+            newPasswordError = null
+        }
+
+        if (confirmPassword.isBlank()) {
+            confirmPasswordError = "Por favor confirma la contraseña"
+            isValid = false
+        } else if (confirmPassword != newPassword) {
+            confirmPasswordError = "Las contraseñas no coinciden"
+            isValid = false
+        } else {
+            confirmPasswordError = null
+        }
+
+        if (isValid) {
+            onResetPassword(email, newPassword) { success ->
+                if (success) {
+                    isSubmitted = true
+                } else {
+                    emailError = "El correo no se encuentra registrado en el sistema."
+                }
+            }
         }
     }
 
@@ -105,9 +145,9 @@ fun ForgotPasswordScreen(
 
             Text(
                 text = if (isSubmitted)
-                    "Hemos enviado las instrucciones para restablecer tu contraseña a tu correo electrónico."
+                    "Tu contraseña ha sido actualizada con éxito en la base de datos."
                 else
-                    "Ingresa tu correo electrónico registrado y te enviaremos las instrucciones de recuperación.",
+                    "Ingresa tu correo registrado y tu nueva contraseña para actualizar tu acceso.",
                 fontFamily = PlusJakartaSansFontFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 14.sp,
@@ -116,11 +156,11 @@ fun ForgotPasswordScreen(
                 modifier = Modifier.padding(horizontal = 12.dp)
             )
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             if (!isSubmitted) {
                 CustomTextField(
-                    label = "Correo Electrónico",
+                    label = "Correo Electrónico Registrado",
                     value = email,
                     onValueChange = {
                         email = it
@@ -131,7 +171,35 @@ fun ForgotPasswordScreen(
                     errorMessage = emailError
                 )
 
-                Spacer(modifier = Modifier.height(30.dp))
+                Spacer(modifier = Modifier.height(16.dp))
+
+                CustomTextField(
+                    label = "Nueva Contraseña",
+                    value = newPassword,
+                    onValueChange = {
+                        newPassword = it
+                        if (newPasswordError != null) newPasswordError = null
+                    },
+                    isPassword = true,
+                    keyboardType = KeyboardType.Password,
+                    errorMessage = newPasswordError
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                CustomTextField(
+                    label = "Confirmar Nueva Contraseña",
+                    value = confirmPassword,
+                    onValueChange = {
+                        confirmPassword = it
+                        if (confirmPasswordError != null) confirmPasswordError = null
+                    },
+                    isPassword = true,
+                    keyboardType = KeyboardType.Password,
+                    errorMessage = confirmPasswordError
+                )
+
+                Spacer(modifier = Modifier.height(28.dp))
 
                 Button(
                     onClick = { validateAndSubmit() },
@@ -146,7 +214,7 @@ fun ForgotPasswordScreen(
                     elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
                 ) {
                     Text(
-                        text = "Enviar Instrucciones",
+                        text = "Restablecer Contraseña",
                         fontFamily = PlusJakartaSansFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 16.sp,
@@ -175,7 +243,7 @@ fun ForgotPasswordScreen(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text(
-                                text = "¡Correo Enviado!",
+                                text = "¡Contraseña Restablecida!",
                                 fontFamily = PlusJakartaSansFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp,
@@ -183,7 +251,7 @@ fun ForgotPasswordScreen(
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "Revisa tu bandeja de entrada en $email",
+                                text = "La contraseña para $email ha sido actualizada en Room.",
                                 fontFamily = PlusJakartaSansFontFamily,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 13.sp,
