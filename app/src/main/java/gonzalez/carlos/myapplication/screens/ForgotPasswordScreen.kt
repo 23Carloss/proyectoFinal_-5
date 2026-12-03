@@ -122,9 +122,9 @@ fun ForgotPasswordScreen(
             Spacer(modifier = Modifier.height(10.dp))
 
             Image(
-                painter = painterResource(id = R.drawable.cat_placeholder),
-                contentDescription = "Recuperar Contraseña",
-                contentScale = ContentScale.Crop,
+                painter = painterResource(id = R.drawable.logo),
+                contentDescription = "Logo de CloudCloset",
+                contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .size(120.dp)
                     .clip(RoundedCornerShape(16.dp))

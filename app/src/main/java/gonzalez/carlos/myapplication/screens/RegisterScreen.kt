@@ -134,9 +134,9 @@ fun RegisterScreen(
             Spacer(modifier = Modifier.height(10.dp))
 
             Image(
-                painter = painterResource(id = R.drawable.cat_placeholder),
-                contentDescription = "Mascota de Registro",
-                contentScale = ContentScale.Crop,
+                painter = painterResource(id = R.drawable.logo),
+                contentDescription = "Logo de CloudCloset",
+                contentScale = ContentScale.Fit,
                 modifier = Modifier.size(130.dp).clip(RoundedCornerShape(16.dp))
             )
 
