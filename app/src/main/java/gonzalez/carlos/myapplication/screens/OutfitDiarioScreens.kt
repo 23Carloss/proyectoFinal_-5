@@ -296,7 +296,8 @@ private fun ClothingCategory(
                     category = item.category,
                     itemsCountText = "${item.brand} · Talla ${item.size}",
                     tags = item.tags,
-                    dotColor = item.dotColor
+                    dotColor = item.dotColor,
+                    imageUri = item.imageUri
                 )
                 Box(Modifier.width(160.dp)) {
                     OutfitCard(
@@ -351,7 +352,8 @@ private fun ClothingCategoryMulti(
                     category = item.category,
                     itemsCountText = "${item.brand} · Talla ${item.size}",
                     tags = item.tags,
-                    dotColor = item.dotColor
+                    dotColor = item.dotColor,
+                    imageUri = item.imageUri
                 )
                 Box(Modifier.width(160.dp)) {
                     OutfitCard(
