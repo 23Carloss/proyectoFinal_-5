@@ -298,23 +298,6 @@ fun MainScreen(
 
                     Spacer(modifier = Modifier.height(20.dp))
                 }
-
-                FloatingActionButton(
-                    onClick = onAddClick,
-                    shape = CircleShape,
-                    containerColor = MediumBrown,
-                    contentColor = Color.White,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 20.dp, bottom = 16.dp)
-                        .size(52.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = "Agregar",
-                        modifier = Modifier.size(28.dp)
-                    )
-                }
             }
 
             OutlinedButton(
