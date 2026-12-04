@@ -23,6 +23,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import gonzalez.carlos.myapplication.data.ClothingItem
+import gonzalez.carlos.myapplication.data.ClothingCategories
 import gonzalez.carlos.myapplication.data.sampleClothingItems
 import gonzalez.carlos.myapplication.component.FotoPrenda
 import gonzalez.carlos.myapplication.ui.theme.*
@@ -60,7 +61,7 @@ fun EditarPrendaScreen(
     var categoryError by remember { mutableStateOf<String?>(null) }
 
     var expandedCategoryMenu by remember { mutableStateOf(false) }
-    val categoryOptions = listOf("Camisas", "Playeras", "Pantalones", "Zapatos", "Accesorios")
+    val categoryOptions = ClothingCategories.all
 
     fun validateAndSave() {
         var isValid = true

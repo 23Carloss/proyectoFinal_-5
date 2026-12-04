@@ -26,23 +26,25 @@ import gonzalez.carlos.myapplication.component.BotonesNavegacion
 import gonzalez.carlos.myapplication.component.IndicadorProgresoPrenda
 import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.OutfitItem
+import gonzalez.carlos.myapplication.data.ClothingCategories
 import gonzalez.carlos.myapplication.data.sampleClothingItems
 import gonzalez.carlos.myapplication.ui.theme.*
 
 @Composable
 fun OutfitDiarioPaso1Screen(
+    clothingItems: List<ClothingItem> = sampleClothingItems,
     onBackClick: () -> Unit = {},
     onContinue: (camisa: ClothingItem, pantalon: ClothingItem) -> Unit = { _, _ -> }
 ) {
     var searchQuery by remember { mutableStateOf("") }
 
-    val camisas = sampleClothingItems.filter {
-        (it.category.equals("CAMISAS", true) || it.category.equals("PLAYERAS", true)) &&
+    val camisas = clothingItems.filter {
+        ClothingCategories.canonical(it.category) == "Camisas" &&
         (searchQuery.isEmpty() || it.title.contains(searchQuery, ignoreCase = true) || it.brand.contains(searchQuery, ignoreCase = true) || it.tags.any { tag -> tag.contains(searchQuery, ignoreCase = true) })
     }
 
-    val pantalones = sampleClothingItems.filter {
-        it.category.equals("PANTALONES", true) &&
+    val pantalones = clothingItems.filter {
+        ClothingCategories.canonical(it.category) == "Pantalones" &&
         (searchQuery.isEmpty() || it.title.contains(searchQuery, ignoreCase = true) || it.brand.contains(searchQuery, ignoreCase = true) || it.tags.any { tag -> tag.contains(searchQuery, ignoreCase = true) })
     }
 
@@ -99,25 +101,26 @@ fun OutfitDiarioPaso1Screen(
 fun OutfitDiarioPaso2Screen(
     camisa: ClothingItem,
     pantalon: ClothingItem,
+    clothingItems: List<ClothingItem> = sampleClothingItems,
     onBackClick: () -> Unit = {},
     onSave: (zapato: ClothingItem?, accesorios: List<ClothingItem>) -> Unit = { _, _ -> }
 ) {
     var searchQuery by remember { mutableStateOf("") }
 
-    val zapatos = sampleClothingItems.filter {
-        (it.category.equals("ZAPATOS", true) || it.category.equals("CALZADO", true)) &&
+    val zapatos = clothingItems.filter {
+        ClothingCategories.canonical(it.category) == "Zapatos" &&
         (searchQuery.isEmpty() || it.title.contains(searchQuery, ignoreCase = true) || it.brand.contains(searchQuery, ignoreCase = true) || it.tags.any { tag -> tag.contains(searchQuery, ignoreCase = true) })
     }
 
-    val accesorios = sampleClothingItems.filter {
-        it.category.equals("ACCESORIOS", true) &&
+    val accesorios = clothingItems.filter {
+        ClothingCategories.canonical(it.category) == "Accesorios" &&
         (searchQuery.isEmpty() || it.title.contains(searchQuery, ignoreCase = true) || it.brand.contains(searchQuery, ignoreCase = true) || it.tags.any { tag -> tag.contains(searchQuery, ignoreCase = true) })
     }
 
     var selectedZapato by remember { mutableStateOf<ClothingItem?>(null) }
     var selectedAccesoriosIds by remember { mutableStateOf<Set<String>>(emptySet()) }
 
-    val selectedAccesoriosList = sampleClothingItems.filter { selectedAccesoriosIds.contains(it.id) }
+    val selectedAccesoriosList = clothingItems.filter { selectedAccesoriosIds.contains(it.id) }
 
     Column(Modifier.fillMaxSize().background(BackgroundCream)) {
         IndicadorProgresoPrenda(pasoActual = 2, totalPasos = 2)

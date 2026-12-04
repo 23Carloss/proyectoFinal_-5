@@ -47,6 +47,7 @@ fun MainScreen(
     outfitList: List<OutfitItem> = emptyList(),
     onItemClick: (ClothingItem) -> Unit = {},
     onOutfitClick: (OutfitItem) -> Unit = {},
+    onFavoriteChange: (OutfitItem) -> Unit = {},
     onSeeAllClothesClick: () -> Unit = {},
     onSeeAllOutfitsClick: () -> Unit = {},
     onAddClick: () -> Unit = {},
@@ -284,9 +285,11 @@ fun MainScreen(
                                     item = outfit,
                                     onClick = { onOutfitClick(outfit) },
                                     onFavoriteToggle = {
+                                        val updatedOutfit = outfit.copy(isFavorite = !outfit.isFavorite)
                                         localOutfits = localOutfits.map {
-                                            if (it.id == outfit.id) it.copy(isFavorite = !it.isFavorite) else it
+                                            if (it.id == outfit.id) updatedOutfit else it
                                         }
+                                        onFavoriteChange(updatedOutfit)
                                     }
                                 )
                             }

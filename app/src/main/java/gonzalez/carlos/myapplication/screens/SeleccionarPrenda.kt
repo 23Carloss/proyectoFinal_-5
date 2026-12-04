@@ -39,6 +39,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import gonzalez.carlos.myapplication.data.ClothingItem
+import gonzalez.carlos.myapplication.data.ClothingCategories
 import gonzalez.carlos.myapplication.data.sampleClothingItems
 import gonzalez.carlos.myapplication.ui.theme.*
 
@@ -53,13 +54,14 @@ fun SeleccionarPrenda(
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("Todos") }
-    val categories = listOf("Todos", "Camisas", "Pantalones", "Zapatos")
+    val categories = listOf("Todos") + ClothingCategories.all
 
     val itemsToDisplay = clothingItems
 
     val displayedItems = itemsToDisplay.filter { item ->
-        val matchesCategory = if (selectedCategory == "Todos") true else item.category.equals(selectedCategory, ignoreCase = true)
-        val matchesSearch = searchQuery.isEmpty() || item.title.contains(searchQuery, ignoreCase = true) || item.brand.contains(searchQuery, ignoreCase = true)
+        val matchesCategory = selectedCategory == "Todos" || ClothingCategories.canonical(item.category).equals(selectedCategory, ignoreCase = true)
+        val query = searchQuery.trim()
+        val matchesSearch = query.isEmpty() || item.title.contains(query, ignoreCase = true) || item.brand.contains(query, ignoreCase = true) || item.tags.any { it.contains(query, ignoreCase = true) } || ClothingCategories.canonical(item.category).contains(query, ignoreCase = true)
         matchesCategory && matchesSearch
     }
 

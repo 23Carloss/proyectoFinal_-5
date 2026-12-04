@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import gonzalez.carlos.myapplication.component.FotoPrenda
 import gonzalez.carlos.myapplication.data.ClothingItem
+import gonzalez.carlos.myapplication.data.ClothingCategories
 import gonzalez.carlos.myapplication.data.OutfitItem
 import gonzalez.carlos.myapplication.data.sampleClothingItems
 import gonzalez.carlos.myapplication.data.sampleOutfitItems
@@ -42,24 +43,29 @@ fun EditarOutfitScreen(
     availableItems: List<ClothingItem> = sampleClothingItems,
     onBackClick: () -> Unit = {},
     onSaveSuccess: (OutfitItem) -> Unit = {},
-    onSelectFromClosetClick: () -> Unit = {},
     selectedNavTab: Int = 1,
     onNavTabSelected: (Int) -> Unit = {}
 ) {
     var outfitName by remember(outfit) { mutableStateOf(outfit.title) }
     var outfitImageUri by remember(outfit) { mutableStateOf<String?>(outfit.imageUri) }
     var purchaseLink by remember(outfit) { mutableStateOf(outfit.purchaseLink ?: "") }
-    var category by remember(outfit) { mutableStateOf(outfit.category) }
+    var category by remember(outfit, availableItems) {
+        mutableStateOf(
+            ClothingCategories.canonical(outfit.category).takeIf { it in ClothingCategories.all }
+                ?: availableItems.firstOrNull { it.id in outfit.clothingItemIds }?.category?.let(ClothingCategories::canonical)
+                ?: ClothingCategories.all.first()
+        )
+    }
     var outfitColor by remember(outfit) { mutableStateOf("Camel") }
     var tagsInput by remember(outfit) { mutableStateOf(outfit.tags.joinToString(", ")) }
     var isPrivate by remember(outfit) { mutableStateOf(outfit.isMine) }
     var saveToFavorites by remember(outfit) { mutableStateOf(outfit.isFavorite) }
 
-    var selectedItemIds by remember(outfit) { mutableStateOf(availableItems.take(2).map { it.id }.toSet()) }
+    var selectedItemIds by remember(outfit, availableItems) { mutableStateOf(outfit.clothingItemIds.toSet()) }
     var outfitNameError by remember { mutableStateOf<String?>(null) }
 
     var expandedCategoryMenu by remember { mutableStateOf(false) }
-    val categoryOptions = listOf("DIARIO", "NOCHE", "TRABAJO", "FINALES", "MODA", "ELEGANTE")
+    val categoryOptions = ClothingCategories.all
 
     fun validateAndSave() {
         if (outfitName.isBlank()) {
@@ -101,7 +107,8 @@ fun EditarOutfitScreen(
                 isFavorite = saveToFavorites,
                 isMine = true,
                 purchaseLink = purchaseLink.ifBlank { null },
-                imageUri = outfitImageUri
+                imageUri = outfitImageUri,
+                clothingItemIds = selectedItemIds.toList()
             )
             onSaveSuccess(updatedOutfit)
         }
@@ -329,7 +336,7 @@ fun EditarOutfitScreen(
                 Column(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    availableItems.take(3).forEach { item ->
+                    availableItems.forEach { item ->
                         val isSelected = selectedItemIds.contains(item.id)
                         Surface(
                             modifier = Modifier
@@ -378,7 +385,7 @@ fun EditarOutfitScreen(
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
-                                        text = "${item.category.lowercase().replaceFirstChar { it.uppercase() }} · ${item.brand}",
+                                        text = "${ClothingCategories.canonical(item.category)} · ${item.brand}",
                                         fontFamily = PlusJakartaSansFontFamily,
                                         fontWeight = FontWeight.Medium,
                                         fontSize = 12.sp,
@@ -410,27 +417,8 @@ fun EditarOutfitScreen(
                         }
                     }
 
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(46.dp)
-                            .clickable { onSelectFromClosetClick() },
-                        shape = RoundedCornerShape(12.dp),
-                        color = FieldBackground,
-                        border = BorderStroke(1.5.dp, LightBrownBorder)
-                    ) {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "+ Seleccionar prendas del clóset",
-                                fontFamily = PlusJakartaSansFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.sp,
-                                color = DarkBrown
-                            )
-                        }
+                    if (availableItems.isEmpty()) {
+                        Text("Agrega prendas al clóset para poder incluirlas en este outfit.", color = MediumBrown, fontSize = 13.sp)
                     }
                 }
 

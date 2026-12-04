@@ -1,6 +1,7 @@
 package gonzalez.carlos.myapplication.data.local.entity
 
 import androidx.room.Entity
+import androidx.room.ColumnInfo
 import androidx.room.PrimaryKey
 
 @Entity(tableName = "outfit_items")
@@ -16,5 +17,6 @@ data class OutfitEntity(
     val isMine: Boolean,
     val author: String,
     val purchaseLink: String? = null,
-    val imageUri: String? = null
+    val imageUri: String? = null,
+    @ColumnInfo(defaultValue = "''") val clothingItemIds: List<String> = emptyList()
 )

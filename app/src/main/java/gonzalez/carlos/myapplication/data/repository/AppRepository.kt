@@ -3,18 +3,44 @@ package gonzalez.carlos.myapplication.data.repository
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import gonzalez.carlos.myapplication.data.ClothingItem
+import gonzalez.carlos.myapplication.data.ClothingCategories
 import gonzalez.carlos.myapplication.data.OutfitItem
 import gonzalez.carlos.myapplication.data.UserProfile
 import gonzalez.carlos.myapplication.data.local.AppDatabase
 import gonzalez.carlos.myapplication.data.local.entity.ClothingEntity
 import gonzalez.carlos.myapplication.data.local.entity.OutfitEntity
 import gonzalez.carlos.myapplication.data.local.entity.UserEntity
+import gonzalez.carlos.myapplication.data.local.entity.DailyOutfitEntity
+import java.time.LocalDate
+import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class AppRepository(private val database: AppDatabase) {
+
+    suspend fun registerDailyOutfit(itemIds: List<String>, date: LocalDate = LocalDate.now()): Boolean {
+        val user = database.userDao().getCurrentUser() ?: return false
+        val dateKey = date.toString()
+        val saved = database.dailyOutfitDao().insert(
+            DailyOutfitEntity(
+                id = UUID.randomUUID().toString(),
+                userEmail = user.email,
+                date = dateKey,
+                clothingItemIds = itemIds.distinct()
+            )
+        ) != -1L
+        if (!saved) return false
+
+        val dates = database.dailyOutfitDao().getDates(user.email).toSet()
+        val yesterday = date.minusDays(1).toString()
+        val streak = if (yesterday in dates) {
+            generateSequence(date) { it.minusDays(1) }.takeWhile { it.toString() in dates }.count()
+        } else 1
+        database.userDao().insertOrUpdateUser(user.copy(streakDays = streak))
+        return true
+    }
 
     val allClothing: Flow<List<ClothingItem>> = database.userDao().getUser().map { it?.email ?: "" }.flatMapLatest { email ->
         database.clothingDao().getAllClothing(email)
@@ -23,7 +49,7 @@ class AppRepository(private val database: AppDatabase) {
             ClothingItem(
                 id = entity.id.toString(),
                 title = entity.title,
-                category = entity.category,
+                category = ClothingCategories.canonical(entity.category),
                 brand = entity.brand,
                 size = entity.size,
                 tags = entity.tags,
@@ -51,7 +77,8 @@ class AppRepository(private val database: AppDatabase) {
                 isMine = entity.isMine,
                 author = entity.author,
                 purchaseLink = entity.purchaseLink,
-                imageUri = entity.imageUri
+                imageUri = entity.imageUri,
+                clothingItemIds = entity.clothingItemIds
             )
         }
     }
@@ -76,7 +103,7 @@ class AppRepository(private val database: AppDatabase) {
             id = item.id.toIntOrNull() ?: 0,
             userEmail = email,
             title = item.title,
-            category = item.category,
+            category = ClothingCategories.canonical(item.category),
             brand = item.brand,
             size = item.size,
             tags = item.tags,
@@ -96,7 +123,7 @@ class AppRepository(private val database: AppDatabase) {
             id = item.id.toIntOrNull() ?: 0,
             userEmail = email,
             title = item.title,
-            category = item.category,
+            category = ClothingCategories.canonical(item.category),
             brand = item.brand,
             size = item.size,
             tags = item.tags,
@@ -117,7 +144,7 @@ class AppRepository(private val database: AppDatabase) {
             id = item.id.toIntOrNull() ?: 0,
             userEmail = email,
             title = item.title,
-            category = item.category,
+            category = ClothingCategories.canonical(item.category),
             brand = item.brand,
             size = item.size,
             tags = item.tags,
@@ -137,7 +164,7 @@ class AppRepository(private val database: AppDatabase) {
             id = item.id,
             userEmail = email,
             title = item.title,
-            category = item.category,
+            category = ClothingCategories.canonical(item.category),
             itemsCountText = item.itemsCountText,
             tags = item.tags,
             dotColorHex = String.format("#%08X", item.dotColor.toArgb()),
@@ -145,7 +172,8 @@ class AppRepository(private val database: AppDatabase) {
             isMine = item.isMine,
             author = item.author,
             purchaseLink = item.purchaseLink,
-            imageUri = item.imageUri
+            imageUri = item.imageUri,
+            clothingItemIds = item.clothingItemIds
         )
         database.outfitDao().insertOutfit(entity)
     }
@@ -157,7 +185,7 @@ class AppRepository(private val database: AppDatabase) {
             id = item.id,
             userEmail = email,
             title = item.title,
-            category = item.category,
+            category = ClothingCategories.canonical(item.category),
             itemsCountText = item.itemsCountText,
             tags = item.tags,
             dotColorHex = String.format("#%08X", item.dotColor.toArgb()),
@@ -165,7 +193,8 @@ class AppRepository(private val database: AppDatabase) {
             isMine = item.isMine,
             author = item.author,
             purchaseLink = item.purchaseLink,
-            imageUri = item.imageUri
+            imageUri = item.imageUri,
+            clothingItemIds = item.clothingItemIds
         )
         database.outfitDao().deleteOutfit(entity)
     }

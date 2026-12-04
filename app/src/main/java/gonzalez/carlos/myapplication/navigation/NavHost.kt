@@ -257,6 +257,7 @@ fun AppNavigation(
                 onOutfitClick = { outfit ->
                     navController.navigate(DetalleOutfitRoute(outfit.id))
                 },
+                onFavoriteChange = { updatedOutfit -> coroutineScope.launch { repository.saveOutfit(updatedOutfit) } },
                 onSeeAllClothesClick = {
                     navigateToTab(0)
                 },
@@ -282,6 +283,7 @@ fun AppNavigation(
                 onOutfitClick = { outfit ->
                     navController.navigate(DetalleOutfitRoute(outfit.id))
                 },
+                onFavoriteChange = { updatedOutfit -> coroutineScope.launch { repository.saveOutfit(updatedOutfit) } },
                 onAddClick = { navController.navigate(CrearOutfitRoute) },
                 onProfileClick = { navigateToTab(3) },
                 selectedNavTab = 1,
@@ -300,6 +302,7 @@ fun AppNavigation(
                 clothingItems = activeClothingList,
                 onBackClick = { navController.popBackStack() },
                 onEditClick = { navController.navigate(EditarOutfitRoute(outfit.id)) },
+                onFavoriteChange = { updatedOutfit -> coroutineScope.launch { repository.saveOutfit(updatedOutfit) } },
                 onDeleteClick = {
                     coroutineScope.launch { repository.deleteOutfit(outfit) }
                     navController.popBackStack()
@@ -320,11 +323,10 @@ fun AppNavigation(
                 outfit = outfit,
                 availableItems = activeClothingList,
                 onBackClick = { navController.popBackStack() },
-                onSaveSuccess = {
-                    coroutineScope.launch { repository.saveOutfit(outfit) }
+                onSaveSuccess = { updatedOutfit ->
+                    coroutineScope.launch { repository.saveOutfit(updatedOutfit) }
                     navController.popBackStack()
                 },
-                onSelectFromClosetClick = { navController.navigate(SeleccionarPrendaRoute) },
                 selectedNavTab = 1,
                 onNavTabSelected = navigateToTab
             )
@@ -356,6 +358,7 @@ fun AppNavigation(
 
         composable<OutfitDiarioPaso1Route> {
             OutfitDiarioPaso1Screen(
+                clothingItems = activeClothingList,
                 onBackClick = { navController.popBackStack() },
                 onContinue = { camisa, pantalon ->
                     navController.navigate(OutfitDiarioPaso2Route(camisa.id, pantalon.id))
@@ -374,8 +377,21 @@ fun AppNavigation(
             OutfitDiarioPaso2Screen(
                 camisa = camisa,
                 pantalon = pantalon,
+                clothingItems = activeClothingList,
                 onBackClick = { navController.popBackStack() },
-                onSave = { _, _ -> navController.navigate(InicioRoute) { popUpTo<InicioRoute> { inclusive = false }; launchSingleTop = true } }
+                onSave = { zapato, accesorios ->
+                    coroutineScope.launch {
+                        val registered = repository.registerDailyOutfit(
+                            listOf(camisa.id, pantalon.id, zapato?.id.orEmpty()) + accesorios.map { it.id }
+                        )
+                        if (registered) {
+                            navController.navigate(InicioRoute) {
+                                popUpTo<InicioRoute> { inclusive = false }
+                                launchSingleTop = true
+                            }
+                        }
+                    }
+                }
             )
         }
     }

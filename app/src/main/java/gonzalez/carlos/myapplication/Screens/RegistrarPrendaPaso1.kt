@@ -24,6 +24,7 @@ import gonzalez.carlos.myapplication.component.IndicadorProgresoPrenda
 import gonzalez.carlos.myapplication.component.SelectorColores
 import gonzalez.carlos.myapplication.ui.theme.*
 import gonzalez.carlos.myapplication.ui.utilities.ClothingUiState
+import gonzalez.carlos.myapplication.data.ClothingCategories
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -35,7 +36,7 @@ fun RegistrarPrendaScreen(
 ) {
 
     var expandedCategoriaMenu by remember { mutableStateOf(false) }
-    val opcionesCategoria = listOf("Camisas", "Playeras", "Pantalones", "Zapatos", "Accesorios", "Chaquetas", "Vestidos")
+    val opcionesCategoria = ClothingCategories.all
 
     Column(
         modifier = Modifier

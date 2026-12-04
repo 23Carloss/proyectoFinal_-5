@@ -38,8 +38,12 @@ import gonzalez.carlos.myapplication.ui.theme.*
 fun DetalleOutfitScreen(modifier: Modifier = Modifier, outfit: OutfitItem = sampleOutfitItems.first(),
     clothingItems: List<ClothingItem> = sampleClothingItems,
     onBackClick: () -> Unit = {}, onEditClick: () -> Unit = {}, onDeleteClick: () -> Unit = {},
+    onFavoriteChange: (OutfitItem) -> Unit = {},
     onItemClick: (ClothingItem) -> Unit = {}, selectedNavTab: Int = 1, onNavTabSelected: (Int) -> Unit = {}) {
-    var isFavorite by remember { mutableStateOf(outfit.isFavorite) }
+    var isFavorite by remember(outfit) { mutableStateOf(outfit.isFavorite) }
+    val outfitClothingItems = remember(outfit.clothingItemIds, clothingItems) {
+        outfit.clothingItemIds.mapNotNull { id -> clothingItems.find { it.id == id } }
+    }
 
     Box(
         modifier = modifier
@@ -171,7 +175,11 @@ fun DetalleOutfitScreen(modifier: Modifier = Modifier, outfit: OutfitItem = samp
                             }
 
                             IconButton(
-                                onClick = { isFavorite = !isFavorite }
+                                onClick = {
+                                    val updatedFavorite = !isFavorite
+                                    isFavorite = updatedFavorite
+                                    onFavoriteChange(outfit.copy(isFavorite = updatedFavorite))
+                                }
                             ) {
                                 Icon(
                                     imageVector = if (isFavorite) Icons.Default.Star else Icons.Outlined.StarOutline,
@@ -225,13 +233,21 @@ fun DetalleOutfitScreen(modifier: Modifier = Modifier, outfit: OutfitItem = samp
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    clothingItems.forEach { item ->
+                    outfitClothingItems.forEach { item ->
                         Box(modifier = Modifier.width(160.dp)) {
                             ClothingCard(
                                 item = item,
                                 onClick = { onItemClick(item) }
                             )
                         }
+                    }
+                    if (outfitClothingItems.isEmpty()) {
+                        Text(
+                            text = "Este outfit no tiene prendas asociadas.",
+                            fontFamily = PlusJakartaSansFontFamily,
+                            fontSize = 13.sp,
+                            color = MediumBrown
+                        )
                     }
                 }
 

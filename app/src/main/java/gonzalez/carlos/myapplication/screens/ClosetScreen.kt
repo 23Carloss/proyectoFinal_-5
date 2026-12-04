@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import gonzalez.carlos.myapplication.R
 import gonzalez.carlos.myapplication.component.PrendaImage
 import gonzalez.carlos.myapplication.data.ClothingItem
+import gonzalez.carlos.myapplication.data.ClothingCategories
 import gonzalez.carlos.myapplication.data.UserProfile
 import gonzalez.carlos.myapplication.data.sampleClothingItems
 import gonzalez.carlos.myapplication.data.sampleUserProfile
@@ -54,13 +55,13 @@ fun ClosetScreen(
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("Todos") }
-    val categories = listOf("Todos", "Camisas", "Pantalones", "Zapatos")
+    val categories = listOf("Todos") + ClothingCategories.all
 
     val itemsToDisplay = clothingList
 
     val displayedItems = itemsToDisplay.filter { item ->
-        val matchesCategory = if (selectedCategory == "Todos") true else item.category.equals(selectedCategory, ignoreCase = true)
-        val matchesSearch = searchQuery.isEmpty() || item.title.contains(searchQuery, ignoreCase = true) || item.brand.contains(searchQuery, ignoreCase = true)
+        val matchesCategory = selectedCategory == "Todos" || ClothingCategories.canonical(item.category).equals(selectedCategory, ignoreCase = true)
+        val matchesSearch = searchQuery.isBlank() || item.title.contains(searchQuery.trim(), ignoreCase = true) || item.brand.contains(searchQuery.trim(), ignoreCase = true) || item.tags.any { it.contains(searchQuery.trim(), ignoreCase = true) } || ClothingCategories.canonical(item.category).contains(searchQuery.trim(), ignoreCase = true)
         matchesCategory && matchesSearch
     }
 

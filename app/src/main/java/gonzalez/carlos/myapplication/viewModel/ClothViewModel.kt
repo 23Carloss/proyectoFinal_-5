@@ -14,6 +14,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import gonzalez.carlos.myapplication.data.ClothingItem
+import gonzalez.carlos.myapplication.data.ClothingCategories
 import gonzalez.carlos.myapplication.data.local.AppDatabase
 import gonzalez.carlos.myapplication.data.repository.AppRepository
 import gonzalez.carlos.myapplication.ui.utilities.ClothingUiState
@@ -57,7 +58,7 @@ class ClothViewModel(private val repository: AppRepository) : ViewModel () {
     }
 
     fun onCategoryChange(newCategory: String) {
-        uiState = uiState.copy(category = newCategory)
+        uiState = uiState.copy(category = ClothingCategories.canonical(newCategory))
     }
 
     fun onFormalidadChange(newFormalidad: String) {
@@ -79,7 +80,7 @@ class ClothViewModel(private val repository: AppRepository) : ViewModel () {
             val nuevaPrenda = ClothingItem(
                 id = "0",
                 title = uiState.clothName,
-                category = uiState.category,
+                category = ClothingCategories.canonical(uiState.category),
                 brand = uiState.brand,
                 size = uiState.size,
                 tags = uiState.tags,
@@ -115,7 +116,7 @@ class ClothViewModel(private val repository: AppRepository) : ViewModel () {
         val colorHex = String.format("#%08X", cloth.dotColor.toArgb())
         uiState = uiState.copy(
             clothName = cloth.title,
-            category = cloth.category,
+            category = ClothingCategories.canonical(cloth.category),
             brand = cloth.brand,
             size = cloth.size,
             tags = cloth.tags,
@@ -135,7 +136,7 @@ class ClothViewModel(private val repository: AppRepository) : ViewModel () {
 
             val prendaEditada = prendaOriginal.copy(
                 title = uiState.clothName,
-                category = uiState.category,
+                category = ClothingCategories.canonical(uiState.category),
                 brand = uiState.brand,
                 size = uiState.size,
                 tags = uiState.tags,

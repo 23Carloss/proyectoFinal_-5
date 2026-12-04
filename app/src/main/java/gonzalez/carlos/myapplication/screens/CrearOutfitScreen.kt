@@ -579,8 +579,9 @@ fun CrearOutfitScreen(
                         val newOutfit = OutfitItem(
                             id = java.util.UUID.randomUUID().toString(),
                             title = outfitName.ifBlank { "Mi Outfit" },
-                            category = "General",
+                            category = selectedItemIds.firstNotNullOfOrNull { id -> itemsToDisplay.find { it.id == id }?.category } ?: "Camisas",
                             itemsCountText = "${selectedItemIds.size} prendas",
+                            clothingItemIds = selectedItemIds.toList(),
                             tags = if (parsedTags.isNotEmpty()) parsedTags else listOf("Casual"),
                             dotColor = outfitColorHex,
                             isFavorite = saveToFavorites,
