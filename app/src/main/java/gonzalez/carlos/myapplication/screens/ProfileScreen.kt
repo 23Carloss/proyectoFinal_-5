@@ -447,7 +447,10 @@ fun ProfileScreen(
 
                         Switch(
                             checked = biometricsEnabled,
-                            onCheckedChange = { biometricsEnabled = it },
+                            onCheckedChange = {
+                                biometricsEnabled = it
+                                onSaveProfile(userProfile.copy(isBiometricsEnabled = it))
+                            },
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = BackgroundCream,
                                 checkedTrackColor = MediumBrown,

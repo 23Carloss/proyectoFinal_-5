@@ -13,4 +13,10 @@ interface DailyOutfitDao {
 
     @Query("SELECT date FROM daily_outfits WHERE userEmail = :email ORDER BY date DESC")
     suspend fun getDates(email: String): List<String>
+
+    @Query("SELECT * FROM daily_outfits WHERE userEmail = :email AND date >= :startDate ORDER BY date DESC")
+    suspend fun getOutfitsSince(email: String, startDate: String): List<DailyOutfitEntity>
+
+    @Query("SELECT * FROM daily_outfits WHERE userEmail = :email")
+    suspend fun getAllOutfits(email: String): List<DailyOutfitEntity>
 }

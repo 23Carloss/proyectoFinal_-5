@@ -2,6 +2,7 @@ package gonzalez.carlos.myapplication.data.repository
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.room.withTransaction
 import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.ClothingCategories
 import gonzalez.carlos.myapplication.data.OutfitItem
@@ -21,25 +22,50 @@ import kotlinx.coroutines.flow.map
 class AppRepository(private val database: AppDatabase) {
 
     suspend fun registerDailyOutfit(itemIds: List<String>, date: LocalDate = LocalDate.now()): Boolean {
-        val user = database.userDao().getCurrentUser() ?: return false
-        val dateKey = date.toString()
-        val saved = database.dailyOutfitDao().insert(
-            DailyOutfitEntity(
-                id = UUID.randomUUID().toString(),
-                userEmail = user.email,
-                date = dateKey,
-                clothingItemIds = itemIds.distinct()
-            )
-        ) != -1L
-        if (!saved) return false
+        return database.withTransaction {
+            val user = database.userDao().getCurrentUser() ?: return@withTransaction false
+            val selectedIds = itemIds.filter(String::isNotBlank).distinct()
+            val dateKey = date.toString()
+            val saved = database.dailyOutfitDao().insert(
+                DailyOutfitEntity(
+                    id = UUID.randomUUID().toString(),
+                    userEmail = user.email,
+                    date = dateKey,
+                    clothingItemIds = selectedIds
+                )
+            ) != -1L
+            if (!saved) return@withTransaction false
 
-        val dates = database.dailyOutfitDao().getDates(user.email).toSet()
-        val yesterday = date.minusDays(1).toString()
-        val streak = if (yesterday in dates) {
-            generateSequence(date) { it.minusDays(1) }.takeWhile { it.toString() in dates }.count()
-        } else 1
-        database.userDao().insertOrUpdateUser(user.copy(streakDays = streak))
-        return true
+            syncClothingUsageStats(user.email, selectedIds, date)
+
+            val dates = database.dailyOutfitDao().getDates(user.email).toSet()
+            val yesterday = date.minusDays(1).toString()
+            val streak = if (yesterday in dates) {
+                generateSequence(date) { it.minusDays(1) }.takeWhile { it.toString() in dates }.count()
+            } else 1
+            database.userDao().insertOrUpdateUser(user.copy(streakDays = streak))
+            true
+        }
+    }
+
+    suspend fun refreshClothingUsageStats(clothingItemId: String) {
+        database.withTransaction {
+            val user = database.userDao().getCurrentUser() ?: return@withTransaction
+            syncClothingUsageStats(user.email, listOf(clothingItemId), LocalDate.now())
+        }
+    }
+
+    private suspend fun syncClothingUsageStats(email: String, itemIds: List<String>, date: LocalDate) {
+        val ids = itemIds.mapNotNull(String::toIntOrNull).distinct()
+        if (ids.isEmpty()) return
+        val history = database.dailyOutfitDao().getAllOutfits(email)
+        val recentHistory = history.filter { it.date >= date.minusDays(29).toString() && it.date <= date.toString() }
+        ids.forEach { id ->
+            val idText = id.toString()
+            val totalUses = history.count { idText in it.clothingItemIds }
+            val monthlyUses = recentHistory.count { idText in it.clothingItemIds }
+            database.clothingDao().updateUsageStats(email, id, totalUses, monthlyUses.toString())
+        }
     }
 
     val allClothing: Flow<List<ClothingItem>> = database.userDao().getUser().map { it?.email ?: "" }.flatMapLatest { email ->
@@ -75,6 +101,7 @@ class AppRepository(private val database: AppDatabase) {
                 dotColor = parseColor(entity.dotColorHex),
                 isFavorite = entity.isFavorite,
                 isMine = entity.isMine,
+                isPublic = entity.isPublic,
                 author = entity.author,
                 purchaseLink = entity.purchaseLink,
                 imageUri = entity.imageUri,
@@ -170,6 +197,7 @@ class AppRepository(private val database: AppDatabase) {
             dotColorHex = String.format("#%08X", item.dotColor.toArgb()),
             isFavorite = item.isFavorite,
             isMine = item.isMine,
+            isPublic = item.isPublic,
             author = item.author,
             purchaseLink = item.purchaseLink,
             imageUri = item.imageUri,
@@ -191,6 +219,7 @@ class AppRepository(private val database: AppDatabase) {
             dotColorHex = String.format("#%08X", item.dotColor.toArgb()),
             isFavorite = item.isFavorite,
             isMine = item.isMine,
+            isPublic = item.isPublic,
             author = item.author,
             purchaseLink = item.purchaseLink,
             imageUri = item.imageUri,

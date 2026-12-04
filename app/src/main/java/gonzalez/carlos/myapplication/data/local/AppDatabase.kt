@@ -18,7 +18,7 @@ import gonzalez.carlos.myapplication.data.local.entity.DailyOutfitEntity
 
 @Database(
     entities = [ClothingEntity::class, OutfitEntity::class, UserEntity::class, DailyOutfitEntity::class],
-    version = 7,
+    version = 8,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -46,7 +46,5 @@ abstract class AppDatabase : RoomDatabase() {
                 instance
             }
         }
-
-
     }
 }

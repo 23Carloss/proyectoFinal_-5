@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalUriHandler
 import gonzalez.carlos.myapplication.component.PrendaImage
 import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.OutfitItem
@@ -41,6 +42,7 @@ fun DetalleOutfitScreen(modifier: Modifier = Modifier, outfit: OutfitItem = samp
     onFavoriteChange: (OutfitItem) -> Unit = {},
     onItemClick: (ClothingItem) -> Unit = {}, selectedNavTab: Int = 1, onNavTabSelected: (Int) -> Unit = {}) {
     var isFavorite by remember(outfit) { mutableStateOf(outfit.isFavorite) }
+    val uriHandler = LocalUriHandler.current
     val outfitClothingItems = remember(outfit.clothingItemIds, clothingItems) {
         outfit.clothingItemIds.mapNotNull { id -> clothingItems.find { it.id == id } }
     }
@@ -457,7 +459,7 @@ fun DetalleOutfitScreen(modifier: Modifier = Modifier, outfit: OutfitItem = samp
                             Spacer(modifier = Modifier.width(8.dp))
 
                             Button(
-                                onClick = { },
+                                onClick = { runCatching { uriHandler.openUri(linkToDisplay.withWebScheme()) } },
                                 shape = RoundedCornerShape(10.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = DarkBrown,
@@ -486,6 +488,9 @@ fun DetalleOutfitScreen(modifier: Modifier = Modifier, outfit: OutfitItem = samp
         }
     }
 }
+
+private fun String.withWebScheme(): String =
+    if (startsWith("http://", true) || startsWith("https://", true)) this else "https://$this"
 
 @Preview(showBackground = true, widthDp = 360, heightDp = 800)
 @Composable

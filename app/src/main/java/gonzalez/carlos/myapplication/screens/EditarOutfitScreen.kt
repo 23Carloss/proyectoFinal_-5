@@ -58,7 +58,7 @@ fun EditarOutfitScreen(
     }
     var outfitColor by remember(outfit) { mutableStateOf("Camel") }
     var tagsInput by remember(outfit) { mutableStateOf(outfit.tags.joinToString(", ")) }
-    var isPrivate by remember(outfit) { mutableStateOf(outfit.isMine) }
+    var isPrivate by remember(outfit) { mutableStateOf(!outfit.isPublic) }
     var saveToFavorites by remember(outfit) { mutableStateOf(outfit.isFavorite) }
 
     var selectedItemIds by remember(outfit, availableItems) { mutableStateOf(outfit.clothingItemIds.toSet()) }
@@ -105,7 +105,7 @@ fun EditarOutfitScreen(
                 tags = if (parsedTags.isNotEmpty()) parsedTags else outfit.tags,
                 dotColor = outfitColorHex,
                 isFavorite = saveToFavorites,
-                isMine = true,
+                isPublic = !isPrivate,
                 purchaseLink = purchaseLink.ifBlank { null },
                 imageUri = outfitImageUri,
                 clothingItemIds = selectedItemIds.toList()

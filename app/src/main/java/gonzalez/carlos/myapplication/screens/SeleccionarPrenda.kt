@@ -47,13 +47,16 @@ import gonzalez.carlos.myapplication.ui.theme.*
 fun SeleccionarPrenda(
     modifier: Modifier = Modifier,
     clothingItems: List<ClothingItem> = emptyList(),
+    selectedItemIds: List<String> = emptyList(),
     onBackClick: () -> Unit = {},
-    onItemClick: (ClothingItem) -> Unit = {},
+    onSelectionConfirmed: (List<String>) -> Unit = {},
     selectedNavTab: Int = 1,
     onNavTabSelected: (Int) -> Unit = {}
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("Todos") }
+    var selectedIds by remember(selectedItemIds) { mutableStateOf(selectedItemIds.toSet()) }
+    var showFilterMenu by remember { mutableStateOf(false) }
     val categories = listOf("Todos") + ClothingCategories.all
 
     val itemsToDisplay = clothingItems
@@ -160,24 +163,24 @@ fun SeleccionarPrenda(
                     }
                 }
 
-                Surface(
-                    modifier = Modifier
-                        .size(46.dp)
-                        .clickable { },
-                    shape = RoundedCornerShape(12.dp),
-                    color = FieldBackground,
-                    border = BorderStroke(1.5.dp, LightBrownBorder)
-                ) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
+                Box {
+                    Surface(
+                        modifier = Modifier.size(46.dp).clickable { showFilterMenu = true },
+                        shape = RoundedCornerShape(12.dp),
+                        color = FieldBackground,
+                        border = BorderStroke(1.5.dp, LightBrownBorder)
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.FilterAlt,
-                            contentDescription = "Filtro",
-                            tint = DarkBrown,
-                            modifier = Modifier.size(22.dp)
-                        )
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Outlined.FilterAlt, "Filtrar por categoría", tint = DarkBrown, modifier = Modifier.size(22.dp))
+                        }
+                    }
+                    DropdownMenu(expanded = showFilterMenu, onDismissRequest = { showFilterMenu = false }) {
+                        categories.forEach { category ->
+                            DropdownMenuItem(
+                                text = { Text(category) },
+                                onClick = { selectedCategory = category; showFilterMenu = false }
+                            )
+                        }
                     }
                 }
             }
@@ -245,12 +248,26 @@ fun SeleccionarPrenda(
                     contentPadding = PaddingValues(bottom = 80.dp)
                 ) {
                     items(displayedItems) { item ->
-                        ClothingCard(
-                            item = item,
-                            onClick = { onItemClick(item) }
-                        )
+                        Column {
+                            ClothingCard(item = item, onClick = {
+                                selectedIds = if (item.id in selectedIds) selectedIds - item.id else selectedIds + item.id
+                            })
+                            Text(
+                                if (item.id in selectedIds) "Seleccionada" else "Toca para seleccionar",
+                                modifier = Modifier.padding(top = 4.dp),
+                                color = if (item.id in selectedIds) DarkBrown else MediumBrown,
+                                fontSize = 12.sp
+                            )
+                        }
                     }
                 }
+            }
+
+            Button(
+                onClick = { onSelectionConfirmed(selectedIds.toList()) },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)
+            ) {
+                Text("Confirmar selección (${selectedIds.size})")
             }
 
             AppBottomNavigation(

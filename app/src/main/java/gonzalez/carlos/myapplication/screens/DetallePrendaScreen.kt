@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.*
 import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.sampleClothingItems
@@ -32,6 +33,7 @@ fun DetallePrendaScreen(
     selectedNavTab: Int = 0,
     onNavTabSelected: (Int) -> Unit = {}
 ) {
+    val uriHandler = LocalUriHandler.current
     Box(modifier = modifier.fillMaxSize().background(BackgroundCream)) {
         Column(
             modifier = Modifier.fillMaxSize()
@@ -198,7 +200,7 @@ fun DetallePrendaScreen(
                             Spacer(modifier = Modifier.width(8.dp))
 
                             Button(
-                                onClick = { },
+                                onClick = { runCatching { uriHandler.openUri(item.purchaseLink.withWebScheme()) } },
                                 shape = RoundedCornerShape(10.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = DarkBrown,
@@ -282,7 +284,7 @@ fun DetallePrendaScreen(
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "Promedio:",
+                                text = "Últimos 30 días:",
                                 fontFamily = PlusJakartaSansFontFamily,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 13.sp,
@@ -299,7 +301,7 @@ fun DetallePrendaScreen(
                             )
 
                             Text(
-                                text = "veces por mes",
+                                text = "veces",
                                 fontFamily = PlusJakartaSansFontFamily,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 20.sp,
@@ -384,6 +386,9 @@ fun DetallePrendaScreen(
         }
     }
 }
+
+private fun String.withWebScheme(): String =
+    if (startsWith("http://", true) || startsWith("https://", true)) this else "https://$this"
 
 @Composable
 fun AppBottomNavigation(

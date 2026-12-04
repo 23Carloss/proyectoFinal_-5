@@ -58,6 +58,7 @@ fun OutfitsScreen(
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("Todos") }
     var filterSource by remember { mutableStateOf("mis") }
+    var showFilterMenu by remember { mutableStateOf(false) }
 
     val actualOutfitsList = outfitsList
     var localOutfits by remember(actualOutfitsList) { mutableStateOf(actualOutfitsList) }
@@ -65,7 +66,7 @@ fun OutfitsScreen(
     val categories = listOf("Todos", "Diario", "Noche", "Favoritos")
 
     val displayedOutfits = localOutfits.filter { item ->
-        val matchesSource = if (filterSource == "mis") item.isMine else !item.isMine
+        val matchesSource = if (filterSource == "mis") item.isMine else item.isPublic
         val matchesCategory = when (selectedCategory) {
             "Todos" -> true
             "Favoritos" -> item.isFavorite
@@ -243,24 +244,24 @@ fun OutfitsScreen(
                     }
                 }
 
-                Surface(
-                    modifier = Modifier
-                        .size(46.dp)
-                        .clickable { },
-                    shape = RoundedCornerShape(12.dp),
-                    color = FieldBackground,
-                    border = BorderStroke(1.5.dp, LightBrownBorder)
-                ) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
+                Box {
+                    Surface(
+                        modifier = Modifier.size(46.dp).clickable { showFilterMenu = true },
+                        shape = RoundedCornerShape(12.dp),
+                        color = FieldBackground,
+                        border = BorderStroke(1.5.dp, LightBrownBorder)
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.FilterAlt,
-                            contentDescription = "Filtro",
-                            tint = DarkBrown,
-                            modifier = Modifier.size(22.dp)
-                        )
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Outlined.FilterAlt, "Filtrar outfits", tint = DarkBrown, modifier = Modifier.size(22.dp))
+                        }
+                    }
+                    DropdownMenu(expanded = showFilterMenu, onDismissRequest = { showFilterMenu = false }) {
+                        categories.forEach { category ->
+                            DropdownMenuItem(
+                                text = { Text(category) },
+                                onClick = { selectedCategory = category; showFilterMenu = false }
+                            )
+                        }
                     }
                 }
             }

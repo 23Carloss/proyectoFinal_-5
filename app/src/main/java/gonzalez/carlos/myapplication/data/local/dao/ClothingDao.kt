@@ -26,6 +26,9 @@ interface ClothingDao {
     @Update
     suspend fun updateClothing(item: ClothingEntity): Int
 
+    @Query("UPDATE clothing_items SET totalUses = :totalUses, avgUsesPerMonth = :monthlyUses WHERE userEmail = :email AND id = :id")
+    suspend fun updateUsageStats(email: String, id: Int, totalUses: Int, monthlyUses: String): Int
+
     @Delete
     suspend fun deleteClothing(item: ClothingEntity): Int
 }

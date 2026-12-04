@@ -15,6 +15,7 @@ data class OutfitEntity(
     val dotColorHex: String,
     val isFavorite: Boolean,
     val isMine: Boolean,
+    @ColumnInfo(defaultValue = "0") val isPublic: Boolean = false,
     val author: String,
     val purchaseLink: String? = null,
     val imageUri: String? = null,

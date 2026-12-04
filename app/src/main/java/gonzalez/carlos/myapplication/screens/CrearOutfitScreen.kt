@@ -37,9 +37,10 @@ import gonzalez.carlos.myapplication.ui.theme.*
 fun CrearOutfitScreen(
     modifier: Modifier = Modifier,
     availableItems: List<ClothingItem> = emptyList(),
+    selectedIdsFromCloset: List<String>? = null,
     onBackClick: () -> Unit = {},
     onSaveSuccess: (OutfitItem) -> Unit = {},
-    onSelectFromClosetClick: () -> Unit = {},
+    onSelectFromClosetClick: (List<String>) -> Unit = {},
     selectedNavTab: Int = 1,
     onNavTabSelected: (Int) -> Unit = {}
 ) {
@@ -52,6 +53,9 @@ fun CrearOutfitScreen(
     var saveToFavorites by remember { mutableStateOf(false) }
 
     var selectedItemIds by remember { mutableStateOf(setOf<String>()) }
+    LaunchedEffect(selectedIdsFromCloset) {
+        selectedIdsFromCloset?.let { selectedItemIds = it.toSet() }
+    }
     val itemsToDisplay = availableItems
 
     Box(
@@ -275,7 +279,7 @@ fun CrearOutfitScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(46.dp)
-                            .clickable { onSelectFromClosetClick() },
+                            .clickable { onSelectFromClosetClick(selectedItemIds.toList()) },
                         shape = RoundedCornerShape(12.dp),
                         color = FieldBackground,
                         border = BorderStroke(1.5.dp, LightBrownBorder)
@@ -586,6 +590,7 @@ fun CrearOutfitScreen(
                             dotColor = outfitColorHex,
                             isFavorite = saveToFavorites,
                             isMine = true,
+                            isPublic = !isPrivate,
                             author = "Usuario",
                             purchaseLink = purchaseLink.ifBlank { null },
                             imageUri = outfitImageUri

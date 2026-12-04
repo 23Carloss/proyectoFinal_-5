@@ -35,6 +35,7 @@ fun AppNavigation(
     val database = remember { AppDatabase.getDatabase(context) }
     val repository = remember { AppRepository(database) }
     val coroutineScope = rememberCoroutineScope()
+    var selectedIdsForNewOutfit by remember { mutableStateOf<List<String>?>(null) }
 
     val clothingListState by repository.allClothing.collectAsState(initial = emptyList())
     val outfitListState by repository.allOutfits.collectAsState(initial = emptyList())
@@ -133,9 +134,9 @@ fun AppNavigation(
                 onRegisterSuccess = { name, email, password ->
                     coroutineScope.launch {
                         repository.registerUser(name, email, password)
-                    }
-                    navController.navigate(LoginRoute) {
-                        popUpTo<RegisterRoute> { inclusive = true }
+                        navController.navigate(LoginRoute) {
+                            popUpTo<RegisterRoute> { inclusive = true }
+                        }
                     }
                 }
             )
@@ -161,6 +162,7 @@ fun AppNavigation(
 
         composable<DetallePrendaRoute> { backStackEntry ->
             val detail: DetallePrendaRoute = backStackEntry.toRoute()
+            LaunchedEffect(detail.itemId) { repository.refreshClothingUsageStats(detail.itemId) }
             val item = activeClothingList.find { it.id == detail.itemId } ?: activeClothingList.firstOrNull() ?: ClothingItem(
                 id = detail.itemId, title = "Prenda", category = "General", brand = "", size = "", tags = emptyList(), dotColor = Color.Gray, totalUses = 0, avgUsesPerMonth = "0"
             )
@@ -335,12 +337,17 @@ fun AppNavigation(
         composable<CrearOutfitRoute> {
             CrearOutfitScreen(
                 availableItems = activeClothingList,
+                selectedIdsFromCloset = selectedIdsForNewOutfit,
                 onBackClick = { navController.popBackStack() },
                 onSaveSuccess = { newOutfit ->
                     coroutineScope.launch { repository.saveOutfit(newOutfit) }
+                    selectedIdsForNewOutfit = null
                     navController.popBackStack()
                 },
-                onSelectFromClosetClick = { navController.navigate(SeleccionarPrendaRoute) },
+                onSelectFromClosetClick = { currentIds ->
+                    selectedIdsForNewOutfit = currentIds
+                    navController.navigate(SeleccionarPrendaRoute)
+                },
                 selectedNavTab = 1,
                 onNavTabSelected = navigateToTab
             )
@@ -350,7 +357,11 @@ fun AppNavigation(
             SeleccionarPrenda(
                 clothingItems = activeClothingList,
                 onBackClick = { navController.popBackStack() },
-                onItemClick = { navController.popBackStack() },
+                selectedItemIds = selectedIdsForNewOutfit.orEmpty(),
+                onSelectionConfirmed = { ids ->
+                    selectedIdsForNewOutfit = ids
+                    navController.popBackStack()
+                },
                 selectedNavTab = 1,
                 onNavTabSelected = navigateToTab
             )
