@@ -3,6 +3,7 @@ package gonzalez.carlos.myapplication.data.repository
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.room.withTransaction
+import gonzalez.carlos.myapplication.R
 import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.ClothingCategories
 import gonzalez.carlos.myapplication.data.OutfitItem
@@ -42,7 +43,7 @@ class AppRepository(private val database: AppDatabase) {
             val yesterday = date.minusDays(1).toString()
             val streak = if (yesterday in dates) {
                 generateSequence(date) { it.minusDays(1) }.takeWhile { it.toString() in dates }.count()
-            } else 1
+            } else 0
             database.userDao().insertOrUpdateUser(user.copy(streakDays = streak))
             true
         }
@@ -112,13 +113,14 @@ class AppRepository(private val database: AppDatabase) {
 
     val userProfile: Flow<UserProfile?> = database.userDao().getUser().map { entity ->
         entity?.let {
+            val defaultPfp = "android.resource://gonzalez.carlos.myapplication/${R.drawable.profile2}"
             UserProfile(
                 name = it.name,
                 email = it.email,
                 phone = it.phone,
                 isBiometricsEnabled = it.isBiometricsEnabled,
                 streakDays = it.streakDays,
-                pfpUri = it.pfpUri
+                pfpUri = it.pfpUri?.takeIf { uri -> uri.isNotBlank() } ?: defaultPfp
             )
         }
     }
@@ -244,6 +246,7 @@ class AppRepository(private val database: AppDatabase) {
 
     suspend fun registerUser(name: String, email: String, password: String) {
         val existing = database.userDao().getUserByEmail(email)
+        val defaultPfp = "android.resource://gonzalez.carlos.myapplication/${R.drawable.profilepfp}"
         val userEntity = UserEntity(
             id = "current_user",
             name = name.ifBlank { existing?.name ?: email.substringBefore("@") },
@@ -251,7 +254,8 @@ class AppRepository(private val database: AppDatabase) {
             phone = existing?.phone ?: "",
             password = password,
             isBiometricsEnabled = existing?.isBiometricsEnabled ?: false,
-            streakDays = existing?.streakDays ?: 1
+            streakDays = existing?.streakDays ?: 0,
+            pfpUri = existing?.pfpUri?.takeIf { it.isNotBlank() } ?: defaultPfp
         )
         database.userDao().insertOrUpdateUser(userEntity)
     }

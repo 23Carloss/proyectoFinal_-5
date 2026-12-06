@@ -16,6 +16,7 @@ import androidx.fragment.app.FragmentActivity
 import gonzalez.carlos.myapplication.ui.utilities.BiometricHelper
 import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.OutfitItem
+import gonzalez.carlos.myapplication.data.UserProfile
 import gonzalez.carlos.myapplication.data.local.AppDatabase
 import gonzalez.carlos.myapplication.data.repository.AppRepository
 import gonzalez.carlos.myapplication.data.sampleClothingItems
@@ -43,7 +44,7 @@ fun AppNavigation(
 
     val activeClothingList = clothingListState
     val activeOutfitList = outfitListState
-    val activeUserProfile = userProfileState ?: sampleUserProfile
+    val activeUserProfile = userProfileState ?: UserProfile(name = "", email = "", phone = "", streakDays = 0)
 
     val navigateToTab: (Int) -> Unit = { tabIndex ->
         val targetRoute: Any = when (tabIndex) {
@@ -68,6 +69,7 @@ fun AppNavigation(
         composable<LoginRoute> {
             var loginError by remember { mutableStateOf<String?>(null) }
             LoginScreen(
+                isBiometricEnabled = userProfileState?.isBiometricsEnabled == true,
                 onNavigateToRegister = {
                     navController.navigate(RegisterRoute)
                 },

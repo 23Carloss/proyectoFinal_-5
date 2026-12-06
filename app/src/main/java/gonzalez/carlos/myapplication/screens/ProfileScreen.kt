@@ -49,8 +49,18 @@ fun ProfileScreen(
     selectedNavTab: Int = 4,
     onNavTabSelected: (Int) -> Unit = {}
 ) {
-    val galleryPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var pfpUri by remember(userProfile.pfpUri) { mutableStateOf(userProfile.pfpUri) }
+
+    val galleryPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         uri?.let {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    it,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+            pfpUri = it.toString()
             onSaveProfile(userProfile.copy(pfpUri = it.toString()))
         }
     }
@@ -58,6 +68,17 @@ fun ProfileScreen(
     var name by remember(userProfile) { mutableStateOf(userProfile.name) }
     var phone by remember(userProfile) { mutableStateOf(userProfile.phone) }
     var biometricsEnabled by remember(userProfile) { mutableStateOf(userProfile.isBiometricsEnabled) }
+
+    var biometricInfoText by remember { mutableStateOf("HUELLA / FACEID") }
+    LaunchedEffect(Unit) {
+        val biometricManager = androidx.biometric.BiometricManager.from(context)
+        biometricInfoText = when (biometricManager.canAuthenticate(androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG or androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK)) {
+            androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS -> "Biometría disponible en este dispositivo"
+            androidx.biometric.BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE -> "Dispositivo sin sensor biométrico"
+            androidx.biometric.BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> "Sin huella o FaceID registrada"
+            else -> "Sensor biométrico no disponible"
+        }
+    }
 
     var isEditingInfo by remember { mutableStateOf(false) }
     var tempName by remember { mutableStateOf(name) }
@@ -113,11 +134,17 @@ fun ProfileScreen(
                         .size(110.dp)
                         .clip(CircleShape)
                         .background(Color(0xFFCC0000))
-                        .clickable { galleryPicker.launch("image/*") },
+                        .clickable {
+                            galleryPicker.launch(
+                                androidx.activity.result.PickVisualMediaRequest(
+                                    ActivityResultContracts.PickVisualMedia.ImageOnly
+                                )
+                            )
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     PrendaImage(
-                        imageUri = userProfile.pfpUri,
+                        imageUri = pfpUri,
                         modifier = Modifier.fillMaxSize(),
                         contentDescription = "Foto de Perfil"
                     ) {
@@ -185,7 +212,11 @@ fun ProfileScreen(
                     color = MediumBrown,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.clickable {
-                        galleryPicker.launch("image/*")
+                        galleryPicker.launch(
+                            androidx.activity.result.PickVisualMediaRequest(
+                                ActivityResultContracts.PickVisualMedia.ImageOnly
+                            )
+                        )
                         onEditPhotoClick()
                     }
                 )
@@ -436,7 +467,7 @@ fun ProfileScreen(
                                 )
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
-                                    text = "HUELLA / FACEID",
+                                    text = biometricInfoText,
                                     fontFamily = PlusJakartaSansFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 10.sp,

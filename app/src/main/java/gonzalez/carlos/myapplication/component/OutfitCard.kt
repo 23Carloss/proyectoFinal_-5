@@ -126,8 +126,14 @@ fun OutfitCard(
                     maxLines = 1
                 )
 
+                val outfitLabel = if (item.itemsCountText.contains("outfit", ignoreCase = true)) {
+                    item.itemsCountText
+                } else {
+                    "Outfit · ${item.itemsCountText}"
+                }
+
                 Text(
-                    text = if (item.isMine) item.itemsCountText else "${item.itemsCountText} • ${item.author}",
+                    text = if (item.isMine) outfitLabel else "$outfitLabel • ${item.author}",
                     fontFamily = PlusJakartaSansFontFamily,
                     fontWeight = FontWeight.Normal,
                     fontSize = 11.sp,

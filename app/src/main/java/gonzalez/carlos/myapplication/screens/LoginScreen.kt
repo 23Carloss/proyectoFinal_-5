@@ -33,6 +33,7 @@ import gonzalez.carlos.myapplication.ui.theme.*
 @Composable
 fun LoginScreen(
     modifier: Modifier = Modifier,
+    isBiometricEnabled: Boolean = false,
     onNavigateToRegister: () -> Unit = {},
     onForgotPassword: () -> Unit = {},
     onLoginSuccess: (email: String, password: String) -> Unit = { _, _ -> },
@@ -40,33 +41,11 @@ fun LoginScreen(
     loginError: String? = null
 ) {
     val context = LocalContext.current
-    var authStatus by remember { mutableStateOf<String?>(null) }
-    var isBiometricAvailable by remember { mutableStateOf(false) }
+    var isBiometricDeviceAvailable by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         val biometricManager = BiometricManager.from(context)
-        when (biometricManager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.BIOMETRIC_WEAK)) {
-            BiometricManager.BIOMETRIC_SUCCESS -> {
-                authStatus = "Biométricos disponibles, presiona el botón"
-                isBiometricAvailable = true
-            }
-            BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE -> {
-                authStatus = "El celular no cuenta con sensor biométrico"
-                isBiometricAvailable = false
-            }
-            BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE -> {
-                authStatus = "La biometría no se encuentra disponible, inicia con tus credenciales"
-                isBiometricAvailable = false
-            }
-            BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> {
-                authStatus = "No hay datos biométricos disponibles en el dispositivo, Ve a configuraciones y agrega uno"
-                isBiometricAvailable = false
-            }
-            else -> {
-                authStatus = "Estado biométrico desconocido"
-                isBiometricAvailable = false
-            }
-        }
+        isBiometricDeviceAvailable = biometricManager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.BIOMETRIC_WEAK) == BiometricManager.BIOMETRIC_SUCCESS
     }
 
     var email by remember { mutableStateOf("") }
@@ -159,7 +138,7 @@ fun LoginScreen(
                     if (passwordError != null) passwordError = null
                 },
                 isPassword = true,
-                showPasswordToggle = false,
+                showPasswordToggle = true,
                 keyboardType = KeyboardType.Password,
                 errorMessage = passwordError
             )
@@ -200,52 +179,41 @@ fun LoginScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            if (isBiometricEnabled && isBiometricDeviceAvailable) {
+                Spacer(modifier = Modifier.height(12.dp))
 
-            Button(
-                onClick = onBiometricAuth,
-                modifier = Modifier.fillMaxWidth().height(50.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MediumBrown,
-                    contentColor = Color.White
-                ),
-                elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
+                Button(
+                    onClick = onBiometricAuth,
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MediumBrown,
+                        contentColor = Color.White
+                    ),
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Fingerprint,
-                        contentDescription = "Acceso Biométrico",
-                        modifier = Modifier.size(24.dp),
-                        tint = Color.White
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Fingerprint,
+                            contentDescription = "Acceso Biométrico",
+                            modifier = Modifier.size(24.dp),
+                            tint = Color.White
+                        )
 
-                    Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
 
-                    Text(
-                        text = "Acceso Biométrico",
-                        fontFamily = PlusJakartaSansFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 16.sp,
-                        color = Color.White
-                    )
+                        Text(
+                            text = "Acceso Biométrico",
+                            fontFamily = PlusJakartaSansFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 16.sp,
+                            color = Color.White
+                        )
+                    }
                 }
-            }
-
-            if (authStatus != null) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = authStatus ?: "",
-                    fontFamily = PlusJakartaSansFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp,
-                    color = if (isBiometricAvailable) Color(0xFF2E7D32) else MediumBrown,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
             }
 
             Spacer(modifier = Modifier.height(20.dp))

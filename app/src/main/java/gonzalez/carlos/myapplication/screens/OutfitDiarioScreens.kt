@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import gonzalez.carlos.myapplication.component.BotonesNavegacion
 import gonzalez.carlos.myapplication.component.IndicadorProgresoPrenda
+import gonzalez.carlos.myapplication.component.OutfitCard
 import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.OutfitItem
 import gonzalez.carlos.myapplication.data.ClothingCategories
@@ -32,19 +33,19 @@ import gonzalez.carlos.myapplication.ui.theme.*
 
 @Composable
 fun OutfitDiarioPaso1Screen(
-    clothingItems: List<ClothingItem> = sampleClothingItems,
+    clothingItems: List<ClothingItem> = emptyList(),
     onBackClick: () -> Unit = {},
     onContinue: (camisa: ClothingItem, pantalon: ClothingItem) -> Unit = { _, _ -> }
 ) {
     var searchQuery by remember { mutableStateOf("") }
 
     val camisas = clothingItems.filter {
-        ClothingCategories.canonical(it.category) == "Camisas" &&
+        ClothingCategories.canonical(it.category) in listOf("Camisas", "Vestidos", "Abrigos") &&
         (searchQuery.isEmpty() || it.title.contains(searchQuery, ignoreCase = true) || it.brand.contains(searchQuery, ignoreCase = true) || it.tags.any { tag -> tag.contains(searchQuery, ignoreCase = true) })
     }
 
     val pantalones = clothingItems.filter {
-        ClothingCategories.canonical(it.category) == "Pantalones" &&
+        ClothingCategories.canonical(it.category) in listOf("Pantalones", "Faldas") &&
         (searchQuery.isEmpty() || it.title.contains(searchQuery, ignoreCase = true) || it.brand.contains(searchQuery, ignoreCase = true) || it.tags.any { tag -> tag.contains(searchQuery, ignoreCase = true) })
     }
 
@@ -61,14 +62,14 @@ fun OutfitDiarioPaso1Screen(
         SearchBar(
             query = searchQuery,
             onQueryChange = { searchQuery = it },
-            placeholder = "Buscar camisas, pantalones...",
+            placeholder = "Buscar camisas, vestidos, pantalones...",
             modifier = Modifier.padding(horizontal = 20.dp)
         )
         Spacer(Modifier.height(10.dp))
 
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             ClothingCategory(
-                title = "Camisas",
+                title = "Parte Superior (Camisas, Vestidos, Abrigos)",
                 items = camisas,
                 selected = selectedCamisa,
                 onSelect = { clickedItem ->
@@ -77,7 +78,7 @@ fun OutfitDiarioPaso1Screen(
             )
             Spacer(Modifier.height(16.dp))
             ClothingCategory(
-                title = "Pantalones",
+                title = "Parte Inferior (Pantalones, Faldas)",
                 items = pantalones,
                 selected = selectedPantalon,
                 onSelect = { clickedItem ->
@@ -101,7 +102,7 @@ fun OutfitDiarioPaso1Screen(
 fun OutfitDiarioPaso2Screen(
     camisa: ClothingItem,
     pantalon: ClothingItem,
-    clothingItems: List<ClothingItem> = sampleClothingItems,
+    clothingItems: List<ClothingItem> = emptyList(),
     onBackClick: () -> Unit = {},
     onSave: (zapato: ClothingItem?, accesorios: List<ClothingItem>) -> Unit = { _, _ -> }
 ) {
@@ -294,7 +295,7 @@ private fun ClothingCategory(
                     id = item.id,
                     title = item.title,
                     category = item.category,
-                    itemsCountText = "${item.brand} · Talla ${item.size}",
+                    itemsCountText = "Prenda · ${item.brand}",
                     tags = item.tags,
                     dotColor = item.dotColor,
                     imageUri = item.imageUri
@@ -350,7 +351,7 @@ private fun ClothingCategoryMulti(
                     id = item.id,
                     title = item.title,
                     category = item.category,
-                    itemsCountText = "${item.brand} · Talla ${item.size}",
+                    itemsCountText = "Prenda · ${item.brand}",
                     tags = item.tags,
                     dotColor = item.dotColor,
                     imageUri = item.imageUri
