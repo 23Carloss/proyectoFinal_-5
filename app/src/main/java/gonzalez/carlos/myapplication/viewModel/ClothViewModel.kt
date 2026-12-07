@@ -25,6 +25,46 @@ class ClothViewModel(private val repository: AppRepository) : ViewModel () {
     var uiState by mutableStateOf(ClothingUiState())
         private set
 
+    init {
+        observableClothes()
+    }
+
+    private fun observableClothes(){
+        viewModelScope.launch {
+            repository.allClothing.collect { clothes->
+                uiState=uiState.copy(clothingItems = clothes)
+            }
+        }
+    }
+
+    fun deleteClothing(item: ClothingItem, onSuccess: (() -> Unit)?=null){
+        viewModelScope.launch {
+            try {
+                repository.deleteClothing(item)
+                onSuccess?.invoke()
+            }catch (e: Exception){
+                uiState=uiState.copy(error = e.message)
+            }
+        }
+    }
+
+    fun getClothingById(id:String): ClothingItem? {
+        return uiState.clothingItems.find { it.id==id}
+    }
+
+
+
+    fun selectCloth(cloth: ClothingItem){
+        uiState=uiState.copy(selectedCloth =cloth)
+    }
+
+    fun refreshUstats(itemId: String){
+        viewModelScope.launch { repository.refreshClothingUsageStats(itemId) }
+    }
+
+    fun clearForm(){
+        uiState= ClothingUiState(clothingItems = uiState.clothingItems)
+    }
     fun onClothNameChange(newName: String) {
         uiState = uiState.copy(clothName = newName)
     }
