@@ -10,6 +10,7 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.OutfitState
 import gonzalez.carlos.myapplication.data.OutfitItem
 import gonzalez.carlos.myapplication.data.local.AppDatabase
@@ -20,6 +21,8 @@ import kotlinx.coroutines.launch
 
 class OutfitViewModel(private val repository: AppRepository) : ViewModel (){
     var uiState by mutableStateOf(OutfitState())
+        private set
+    var dailyOutfitRegistered by mutableStateOf(false)
         private set
 
     init {
@@ -35,12 +38,6 @@ class OutfitViewModel(private val repository: AppRepository) : ViewModel (){
             }
         }
     }
-    val outfits = repository.allOutfits
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
-        )
 
     fun saveOutfit(outfit: OutfitItem, onSuccess:(()-> Unit)?=null){
         viewModelScope.launch {
@@ -80,6 +77,16 @@ class OutfitViewModel(private val repository: AppRepository) : ViewModel (){
         uiState=uiState.copy(currentOutfit = outfit)
     }
 
+    fun getOutfitById(id:String): OutfitItem? {
+        return uiState.outfits.find{ it.id==id}
+    }
+
+    fun getOutfit(id: String): OutfitItem{
+        return getOutfitById(id)?: uiState.outfits.firstOrNull() ?: OutfitItem(
+            id = id, title = "Outfit", category = "General", itemsCountText = "0 prendas", tags = emptyList()
+        )
+    }
+
     fun setSelectedClothingsIds(ids: List<String>){
         uiState=uiState.copy(selectedClothingsIds = ids)
     }
@@ -87,15 +94,13 @@ class OutfitViewModel(private val repository: AppRepository) : ViewModel (){
     fun clearSaveState(){
         uiState=uiState.copy(saveSuccess = false)
     }
-    fun registerDaily(itemsIds:List<String>, onResult: (Boolean)-> Unit){
+    fun registerDaily(itemsIds:List<String>){
         viewModelScope.launch {
-            try {
-                val registered=repository.registerDailyOutfit(itemsIds)
-                onResult(registered)
-            }catch (e: Exception){
-                onResult(false)
-            }
+            dailyOutfitRegistered=repository.registerDailyOutfit(itemsIds)
         }
+    }
+    fun clearDailyOutfitState(){
+        dailyOutfitRegistered=false
     }
 
     companion object {
