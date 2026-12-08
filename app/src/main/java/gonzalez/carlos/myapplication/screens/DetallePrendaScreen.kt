@@ -19,14 +19,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.*
 import gonzalez.carlos.myapplication.data.ClothingItem
-import gonzalez.carlos.myapplication.data.sampleClothingItems
 import gonzalez.carlos.myapplication.component.PrendaImage
 import gonzalez.carlos.myapplication.ui.theme.*
 
 @Composable
 fun DetallePrendaScreen(
     modifier: Modifier = Modifier,
-    item: ClothingItem = sampleClothingItems.first(),
+    item: ClothingItem = ClothingItem("", "", "", "", "", emptyList(), Color.Gray, 0, "0"),
     onBackClick: () -> Unit = {},
     onEditClick: () -> Unit = {},
     onDeleteClick: () -> Unit = {},

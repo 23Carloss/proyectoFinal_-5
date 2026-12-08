@@ -16,15 +16,43 @@ import gonzalez.carlos.myapplication.data.local.entity.DailyOutfitEntity
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class AppRepository(private val database: AppDatabase) {
 
+    companion object {
+        private val currentUserFlow = MutableStateFlow<UserEntity?>(
+            UserEntity(id = "current_user", name = "Usuario", email = "usuario@cloudcloset.com", phone = "", password = "")
+        )
+        private val registeredUsers = mutableListOf<UserEntity>(
+            UserEntity(id = "current_user", name = "Usuario", email = "usuario@cloudcloset.com", phone = "", password = "")
+        )
+
+        private fun getCurrentUserEntity(): UserEntity? = currentUserFlow.value
+
+        private fun insertOrUpdateUserEntity(user: UserEntity) {
+            currentUserFlow.value = user
+            val index = registeredUsers.indexOfFirst { it.email.equals(user.email, ignoreCase = true) }
+            if (index != -1) {
+                registeredUsers[index] = user
+            } else {
+                registeredUsers.add(user)
+            }
+        }
+
+        private fun getUserByEmailEntity(email: String): UserEntity? {
+            return registeredUsers.find { it.email.equals(email.trim(), ignoreCase = true) }
+        }
+
+        private fun getUserFlow(): Flow<UserEntity?> = currentUserFlow
+    }
+
     suspend fun registerDailyOutfit(itemIds: List<String>, date: LocalDate = LocalDate.now()): Boolean {
         return database.withTransaction {
-            val user = database.userDao().getCurrentUser() ?: return@withTransaction false
+            val user = getCurrentUserEntity() ?: return@withTransaction false
             val selectedIds = itemIds.filter(String::isNotBlank).distinct()
             val dateKey = date.toString()
             val saved = database.dailyOutfitDao().insert(
@@ -44,14 +72,14 @@ class AppRepository(private val database: AppDatabase) {
             val streak = if (yesterday in dates) {
                 generateSequence(date) { it.minusDays(1) }.takeWhile { it.toString() in dates }.count()
             } else 0
-            database.userDao().insertOrUpdateUser(user.copy(streakDays = streak))
+            insertOrUpdateUserEntity(user.copy(streakDays = streak))
             true
         }
     }
 
     suspend fun refreshClothingUsageStats(clothingItemId: String) {
         database.withTransaction {
-            val user = database.userDao().getCurrentUser() ?: return@withTransaction
+            val user = getCurrentUserEntity() ?: return@withTransaction
             syncClothingUsageStats(user.email, listOf(clothingItemId), LocalDate.now())
         }
     }
@@ -69,7 +97,7 @@ class AppRepository(private val database: AppDatabase) {
         }
     }
 
-    val allClothing: Flow<List<ClothingItem>> = database.userDao().getUser().map { it?.email ?: "" }.flatMapLatest { email ->
+    val allClothing: Flow<List<ClothingItem>> = getUserFlow().map { it?.email ?: "" }.flatMapLatest { email ->
         database.clothingDao().getAllClothing(email)
     }.map { entities ->
         entities.map { entity ->
@@ -89,7 +117,7 @@ class AppRepository(private val database: AppDatabase) {
         }
     }
 
-    val allOutfits: Flow<List<OutfitItem>> = database.userDao().getUser().map { it?.email ?: "" }.flatMapLatest { email ->
+    val allOutfits: Flow<List<OutfitItem>> = getUserFlow().map { it?.email ?: "" }.flatMapLatest { email ->
         database.outfitDao().getAllOutfits(email)
     }.map { entities ->
         entities.map { entity ->
@@ -111,7 +139,7 @@ class AppRepository(private val database: AppDatabase) {
         }
     }
 
-    val userProfile: Flow<UserProfile?> = database.userDao().getUser().map { entity ->
+    val userProfile: Flow<UserProfile?> = getUserFlow().map { entity ->
         entity?.let {
             val defaultPfp = "android.resource://gonzalez.carlos.myapplication/${R.drawable.profile2}"
             UserProfile(
@@ -126,7 +154,7 @@ class AppRepository(private val database: AppDatabase) {
     }
 
     suspend fun saveClothing(item: ClothingItem) {
-        val user = database.userDao().getCurrentUser()
+        val user = getCurrentUserEntity()
         val email = user?.email ?: ""
         val entity = ClothingEntity(
             id = item.id.toIntOrNull() ?: 0,
@@ -146,7 +174,7 @@ class AppRepository(private val database: AppDatabase) {
     }
 
     suspend fun editClothing(item: ClothingItem){
-        val user = database.userDao().getCurrentUser()
+        val user = getCurrentUserEntity()
         val email = user?.email ?: ""
         val entity = ClothingEntity(
             id = item.id.toIntOrNull() ?: 0,
@@ -163,11 +191,10 @@ class AppRepository(private val database: AppDatabase) {
             imageUri = item.imageUri
         )
         database.clothingDao().updateClothing(entity)
-
     }
 
     suspend fun deleteClothing(item: ClothingItem) {
-        val user = database.userDao().getCurrentUser()
+        val user = getCurrentUserEntity()
         val email = user?.email ?: ""
         val entity = ClothingEntity(
             id = item.id.toIntOrNull() ?: 0,
@@ -187,7 +214,7 @@ class AppRepository(private val database: AppDatabase) {
     }
 
     suspend fun saveOutfit(item: OutfitItem) {
-        val user = database.userDao().getCurrentUser()
+        val user = getCurrentUserEntity()
         val email = user?.email ?: ""
         val entity = OutfitEntity(
             id = item.id,
@@ -209,7 +236,7 @@ class AppRepository(private val database: AppDatabase) {
     }
 
     suspend fun deleteOutfit(item: OutfitItem) {
-        val user = database.userDao().getCurrentUser()
+        val user = getCurrentUserEntity()
         val email = user?.email ?: ""
         val entity = OutfitEntity(
             id = item.id,
@@ -241,11 +268,11 @@ class AppRepository(private val database: AppDatabase) {
             streakDays = user.streakDays,
             pfpUri = user.pfpUri
         )
-        database.userDao().insertOrUpdateUser(entity)
+        insertOrUpdateUserEntity(entity)
     }
 
     suspend fun registerUser(name: String, email: String, password: String) {
-        val existing = database.userDao().getUserByEmail(email)
+        val existing = getUserByEmailEntity(email)
         val defaultPfp = "android.resource://gonzalez.carlos.myapplication/${R.drawable.profilepfp}"
         val userEntity = UserEntity(
             id = "current_user",
@@ -257,14 +284,14 @@ class AppRepository(private val database: AppDatabase) {
             streakDays = existing?.streakDays ?: 0,
             pfpUri = existing?.pfpUri?.takeIf { it.isNotBlank() } ?: defaultPfp
         )
-        database.userDao().insertOrUpdateUser(userEntity)
+        insertOrUpdateUserEntity(userEntity)
     }
 
     suspend fun loginUser(email: String, password: String): Boolean {
-        val existing = database.userDao().getUserByEmail(email.trim())
+        val existing = getUserByEmailEntity(email.trim())
         if (existing != null) {
             if (existing.password.isBlank() || existing.password == password) {
-                database.userDao().insertOrUpdateUser(existing.copy(id = "current_user"))
+                insertOrUpdateUserEntity(existing.copy(id = "current_user"))
                 return true
             }
         }
@@ -272,13 +299,13 @@ class AppRepository(private val database: AppDatabase) {
     }
 
     suspend fun resetPassword(email: String, newPassword: String): Boolean {
-        val existing = database.userDao().getUserByEmail(email.trim())
+        val existing = getUserByEmailEntity(email.trim())
         if (existing != null) {
             val updatedUser = existing.copy(password = newPassword)
-            database.userDao().insertOrUpdateUser(updatedUser)
-            val currentUser = database.userDao().getCurrentUser()
+            insertOrUpdateUserEntity(updatedUser)
+            val currentUser = getCurrentUserEntity()
             if (currentUser?.email == existing.email) {
-                database.userDao().insertOrUpdateUser(currentUser.copy(password = newPassword))
+                insertOrUpdateUserEntity(currentUser.copy(password = newPassword))
             }
             return true
         }

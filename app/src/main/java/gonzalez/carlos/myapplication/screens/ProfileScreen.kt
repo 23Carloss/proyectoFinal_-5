@@ -35,13 +35,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import gonzalez.carlos.myapplication.component.PrendaImage
 import gonzalez.carlos.myapplication.data.UserProfile
-import gonzalez.carlos.myapplication.data.sampleUserProfile
 import gonzalez.carlos.myapplication.ui.theme.*
 
 @Composable
 fun ProfileScreen(
     modifier: Modifier = Modifier,
-    userProfile: UserProfile = sampleUserProfile,
+    userProfile: UserProfile = UserProfile("", "", ""),
     onBackClick: () -> Unit = {},
     onEditPhotoClick: () -> Unit = {},
     onSaveProfile: (UserProfile) -> Unit = {},

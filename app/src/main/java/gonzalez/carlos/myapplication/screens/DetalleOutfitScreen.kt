@@ -31,13 +31,11 @@ import androidx.compose.ui.platform.LocalUriHandler
 import gonzalez.carlos.myapplication.component.PrendaImage
 import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.OutfitItem
-import gonzalez.carlos.myapplication.data.sampleClothingItems
-import gonzalez.carlos.myapplication.data.sampleOutfitItems
 import gonzalez.carlos.myapplication.ui.theme.*
 
 @Composable
-fun DetalleOutfitScreen(modifier: Modifier = Modifier, outfit: OutfitItem = sampleOutfitItems.first(),
-    clothingItems: List<ClothingItem> = sampleClothingItems,
+fun DetalleOutfitScreen(modifier: Modifier = Modifier, outfit: OutfitItem = OutfitItem("", "", "", "", emptyList(), Color.Gray),
+    clothingItems: List<ClothingItem> = emptyList(),
     onBackClick: () -> Unit = {}, onEditClick: () -> Unit = {}, onDeleteClick: () -> Unit = {},
     onFavoriteChange: (OutfitItem) -> Unit = {},
     onItemClick: (ClothingItem) -> Unit = {}, selectedNavTab: Int = 1, onNavTabSelected: (Int) -> Unit = {}) {

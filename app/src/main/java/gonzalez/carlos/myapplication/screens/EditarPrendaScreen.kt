@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.ClothingCategories
-import gonzalez.carlos.myapplication.data.sampleClothingItems
 import gonzalez.carlos.myapplication.component.FotoPrenda
 import gonzalez.carlos.myapplication.ui.theme.*
 import gonzalez.carlos.myapplication.ui.utilities.ClothingUiState
@@ -34,7 +33,7 @@ import gonzalez.carlos.myapplication.viewModel.ClothViewModel
 @Composable
 fun EditarPrendaScreen(
     modifier: Modifier = Modifier,
-    item: ClothingItem = sampleClothingItems.first(),
+    item: ClothingItem = ClothingItem("", "", "", "", "", emptyList(), Color.Gray, 0, "0"),
     onBackClick: () -> Unit = {},
     onSaveSuccess: () -> Unit = {},
     selectedNavTab: Int = 0,

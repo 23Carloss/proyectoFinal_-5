@@ -31,7 +31,6 @@ import gonzalez.carlos.myapplication.component.FotoOutfit
 import gonzalez.carlos.myapplication.component.FotoPrenda
 import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.OutfitItem
-import gonzalez.carlos.myapplication.data.sampleClothingItems
 import gonzalez.carlos.myapplication.ui.theme.*
 
 @Composable

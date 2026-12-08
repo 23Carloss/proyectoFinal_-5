@@ -35,15 +35,12 @@ import gonzalez.carlos.myapplication.component.PrendaImage
 import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.OutfitItem
 import gonzalez.carlos.myapplication.data.UserProfile
-import gonzalez.carlos.myapplication.data.sampleClothingItems
-import gonzalez.carlos.myapplication.data.sampleOutfitItems
-import gonzalez.carlos.myapplication.data.sampleUserProfile
 import gonzalez.carlos.myapplication.ui.theme.*
 
 @Composable
 fun MainScreen(
     modifier: Modifier = Modifier,
-    userProfile: UserProfile = sampleUserProfile,
+    userProfile: UserProfile = UserProfile("", "", ""),
     clothingList: List<ClothingItem> = emptyList(),
     outfitList: List<OutfitItem> = emptyList(),
     onItemClick: (ClothingItem) -> Unit = {},

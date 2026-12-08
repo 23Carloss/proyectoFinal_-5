@@ -37,15 +37,13 @@ import gonzalez.carlos.myapplication.component.PrendaImage
 import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.ClothingCategories
 import gonzalez.carlos.myapplication.data.UserProfile
-import gonzalez.carlos.myapplication.data.sampleClothingItems
-import gonzalez.carlos.myapplication.data.sampleUserProfile
 import gonzalez.carlos.myapplication.component.PrendaImage
 import gonzalez.carlos.myapplication.ui.theme.*
 
 @Composable
 fun ClosetScreen(
     modifier: Modifier = Modifier,
-    userProfile: UserProfile = sampleUserProfile,
+    userProfile: UserProfile = UserProfile("", "", ""),
     clothingList: List<ClothingItem> = emptyList(),
     onItemClick: (ClothingItem) -> Unit = {},
     onAddClick: () -> Unit = {},

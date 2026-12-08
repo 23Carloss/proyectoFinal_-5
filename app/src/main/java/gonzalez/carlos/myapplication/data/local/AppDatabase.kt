@@ -9,7 +9,6 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import gonzalez.carlos.myapplication.data.local.dao.ClothingDao
 import gonzalez.carlos.myapplication.data.local.dao.OutfitDao
-import gonzalez.carlos.myapplication.data.local.dao.UserDao
 import gonzalez.carlos.myapplication.data.local.dao.DailyOutfitDao
 import gonzalez.carlos.myapplication.data.local.entity.ClothingEntity
 import gonzalez.carlos.myapplication.data.local.entity.OutfitEntity
@@ -26,7 +25,7 @@ abstract class AppDatabase : RoomDatabase() {
 
     abstract fun clothingDao(): ClothingDao
     abstract fun outfitDao(): OutfitDao
-    abstract fun userDao(): UserDao
+    // abstract fun userDao(): UserDao
     abstract fun dailyOutfitDao(): DailyOutfitDao
 
     companion object {

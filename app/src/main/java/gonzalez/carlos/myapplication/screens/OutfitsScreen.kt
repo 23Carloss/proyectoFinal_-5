@@ -39,16 +39,13 @@ import gonzalez.carlos.myapplication.component.OutfitCard
 import gonzalez.carlos.myapplication.component.PrendaImage
 import gonzalez.carlos.myapplication.data.OutfitItem
 import gonzalez.carlos.myapplication.data.UserProfile
-import gonzalez.carlos.myapplication.data.sampleOutfitItems
-import gonzalez.carlos.myapplication.data.sampleUserProfile
 import gonzalez.carlos.myapplication.ui.theme.*
 
 @Composable
 fun OutfitsScreen(
     modifier: Modifier = Modifier,
-    userProfile: UserProfile = sampleUserProfile,
-    //outfitsList: List<OutfitItem> = emptyList()
-    outfitsList: List<OutfitItem> = sampleOutfitItems,
+    userProfile: UserProfile = UserProfile("", "", ""),
+    outfitsList: List<OutfitItem> = emptyList(),
     onOutfitClick: (OutfitItem) -> Unit = {},
     onFavoriteChange: (OutfitItem) -> Unit = {},
     onAddClick: () -> Unit = {},

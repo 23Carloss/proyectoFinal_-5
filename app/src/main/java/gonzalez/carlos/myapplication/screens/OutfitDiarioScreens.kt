@@ -22,13 +22,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
 import gonzalez.carlos.myapplication.component.BotonesNavegacion
 import gonzalez.carlos.myapplication.component.IndicadorProgresoPrenda
 import gonzalez.carlos.myapplication.component.OutfitCard
 import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.OutfitItem
 import gonzalez.carlos.myapplication.data.ClothingCategories
-import gonzalez.carlos.myapplication.data.sampleClothingItems
 import gonzalez.carlos.myapplication.ui.theme.*
 
 @Composable
@@ -390,4 +390,7 @@ private fun OutfitDiarioPaso1Preview() { OutfitDiarioPaso1Screen() }
 
 @Preview(showBackground = true)
 @Composable
-private fun OutfitDiarioPaso2Preview() { OutfitDiarioPaso2Screen(sampleClothingItems[0], sampleClothingItems[2]) }
+private fun OutfitDiarioPaso2Preview() {
+    val dummy = ClothingItem("1", "Camisa", "Camisas", "", "", emptyList(), Color.Gray, 0, "0")
+    OutfitDiarioPaso2Screen(dummy, dummy)
+}

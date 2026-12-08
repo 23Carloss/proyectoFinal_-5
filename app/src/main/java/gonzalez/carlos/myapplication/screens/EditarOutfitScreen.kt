@@ -31,16 +31,14 @@ import gonzalez.carlos.myapplication.component.FotoPrenda
 import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.ClothingCategories
 import gonzalez.carlos.myapplication.data.OutfitItem
-import gonzalez.carlos.myapplication.data.sampleClothingItems
-import gonzalez.carlos.myapplication.data.sampleOutfitItems
 import gonzalez.carlos.myapplication.ui.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditarOutfitScreen(
     modifier: Modifier = Modifier,
-    outfit: OutfitItem = sampleOutfitItems.first(),
-    availableItems: List<ClothingItem> = sampleClothingItems,
+    outfit: OutfitItem = OutfitItem("", "", "", "", emptyList(), Color.Gray),
+    availableItems: List<ClothingItem> = emptyList(),
     onBackClick: () -> Unit = {},
     onSaveSuccess: (OutfitItem) -> Unit = {},
     selectedNavTab: Int = 1,

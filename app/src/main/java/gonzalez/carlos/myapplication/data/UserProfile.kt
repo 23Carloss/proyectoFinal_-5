@@ -11,12 +11,3 @@ data class UserProfile(
     val streakDays: Int = 0,
     val pfpUri: String? = null
 )
-
-val sampleUserProfile = UserProfile(
-    name = "",
-    email = "",
-    phone = "",
-    pfp = R.drawable.profilepfp,
-    isBiometricsEnabled = false,
-    streakDays = 0
-)
