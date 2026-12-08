@@ -27,8 +27,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.*
 import androidx.biometric.BiometricManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.fragment.app.FragmentActivity
 import gonzalez.carlos.myapplication.R
 import gonzalez.carlos.myapplication.ui.theme.*
+import gonzalez.carlos.myapplication.ui.utilities.BiometricHelper
 
 @Composable
 fun LoginScreen(
@@ -37,11 +39,12 @@ fun LoginScreen(
     onNavigateToRegister: () -> Unit = {},
     onForgotPassword: () -> Unit = {},
     onLoginSuccess: (email: String, password: String) -> Unit = { _, _ -> },
-    onBiometricAuth: () -> Unit = {},
+    onBiometricSuccess: () -> Unit = {},
     loginError: String? = null
 ) {
     val context = LocalContext.current
     var isBiometricDeviceAvailable by remember { mutableStateOf(false) }
+    var currentLoginError by remember(loginError) { mutableStateOf(loginError) }
 
     LaunchedEffect(Unit) {
         val biometricManager = BiometricManager.from(context)
@@ -145,9 +148,9 @@ fun LoginScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            if (loginError != null) {
+            if (currentLoginError != null) {
                 Text(
-                    text = loginError,
+                    text = currentLoginError!!,
                     fontFamily = PlusJakartaSansFontFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 14.sp,
@@ -183,7 +186,25 @@ fun LoginScreen(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Button(
-                    onClick = onBiometricAuth,
+                    onClick = {
+                        val activity = context as? FragmentActivity
+                        if (activity != null && BiometricHelper.isBiometricAvailable(activity)) {
+                            BiometricHelper.showBiometricPrompt(
+                                activity = activity,
+                                title = "Acceso Biométrico",
+                                subtitle = "Escanea tu huella digital para iniciar sesión",
+                                onSuccess = {
+                                    currentLoginError = null
+                                    onBiometricSuccess()
+                                },
+                                onError = { err ->
+                                    currentLoginError = err
+                                }
+                            )
+                        } else {
+                            currentLoginError = "La autenticación biométrica no está disponible o configurada en este dispositivo."
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth().height(50.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(

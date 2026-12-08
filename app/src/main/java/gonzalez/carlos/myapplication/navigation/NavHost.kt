@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.*
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -13,8 +12,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import androidx.compose.ui.graphics.Color
-import androidx.fragment.app.FragmentActivity
-import gonzalez.carlos.myapplication.ui.utilities.BiometricHelper
 import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.UserProfile
 import gonzalez.carlos.myapplication.screens.*
@@ -29,7 +26,6 @@ fun AppNavigation(
     innerPadding: PaddingValues = PaddingValues(),
     navController: NavHostController = rememberNavController()
 ) {
-    val context = LocalContext.current
     val profileViewModel: ProfileViewModel=viewModel(factory = ProfileViewModel.Factory)
     val outfitViewModel: OutfitViewModel =viewModel(factory = OutfitViewModel.Factory)
     val authViewModel: AuthViewModel=viewModel(factory = AuthViewModel.Factory)
@@ -40,7 +36,7 @@ fun AppNavigation(
     val outfitState= outfitViewModel.uiState
     val authState=authViewModel.uiState
 
-    val activeOutfitList= outfitState.outfits
+    val activeOutfitList= outfitState.outfitItems
     val activeUserProfile = profileState.userProfile ?: UserProfile(name="", email = "", phone = "", streakDays = 0)
     val activeClothingList = clothState.clothingItems
 
@@ -65,10 +61,8 @@ fun AppNavigation(
         modifier = Modifier.padding(innerPadding)
     ) {
         composable<LoginRoute> {
-
-            var loginError by remember { mutableStateOf<String?>(null) }
             LoginScreen(
-
+                isBiometricEnabled = profileState.userProfile?.isBiometricsEnabled == true,
                 onNavigateToRegister = {
                     navController.navigate(RegisterRoute)
                 },
@@ -76,31 +70,14 @@ fun AppNavigation(
                     navController.navigate(ForgotPasswordRoute)
                 },
                 onLoginSuccess = { email, password ->
-                    authViewModel.login(email,password)
-                }
-                ,
-                onBiometricAuth = {
-                    val activity = context as? FragmentActivity
-                    if (activity != null && BiometricHelper.isBiometricAvailable(activity)) {
-                        BiometricHelper.showBiometricPrompt(
-                            activity = activity,
-                            title = "Acceso Biométrico",
-                            subtitle = "Escanea tu huella digital para iniciar sesión",
-                            onSuccess = {
-                                loginError = null
-                                navController.navigate(InicioRoute) {
-                                    popUpTo<LoginRoute> { inclusive = true }
-                                }
-                            },
-                            onError = { err ->
-                                loginError = err
-                            }
-                        )
-                    } else {
-                        loginError = "La autenticación biométrica no está disponible o configurada en este dispositivo."
+                    authViewModel.login(email, password)
+                },
+                onBiometricSuccess = {
+                    navController.navigate(InicioRoute) {
+                        popUpTo<LoginRoute> { inclusive = true }
                     }
                 },
-                loginError = loginError
+                loginError = authState.loginError
             )
 
             LaunchedEffect(authState.loginSuccess){
