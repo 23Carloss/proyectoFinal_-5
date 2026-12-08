@@ -17,6 +17,7 @@ import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.ClothingCategories
 import gonzalez.carlos.myapplication.data.local.AppDatabase
 import gonzalez.carlos.myapplication.data.repository.AppRepository
+import gonzalez.carlos.myapplication.navigation.OutfitDiarioPaso2Route
 import gonzalez.carlos.myapplication.ui.utilities.ClothingUiState
 import kotlinx.coroutines.launch
 
@@ -25,6 +26,44 @@ class ClothViewModel(private val repository: AppRepository) : ViewModel () {
     var uiState by mutableStateOf(ClothingUiState())
         private set
 
+    init {
+        observableClothes()
+    }
+
+    private fun observableClothes(){
+        viewModelScope.launch {
+            repository.allClothing.collect { clothes->
+                uiState=uiState.copy(clothingItems = clothes)
+            }
+        }
+    }
+
+    fun deleteClothing(item: ClothingItem, onSuccess: (() -> Unit)?=null){
+        viewModelScope.launch {
+            try {
+                repository.deleteClothing(item)
+                onSuccess?.invoke()
+            }catch (e: Exception){
+                uiState=uiState.copy(error = e.message)
+            }
+        }
+    }
+
+    fun getClothingById(id:String): ClothingItem? {
+        return uiState.clothingItems.find { it.id==id}
+    }
+
+    fun selectCloth(cloth: ClothingItem){
+        uiState=uiState.copy(selectedCloth =cloth)
+    }
+
+    fun refreshUstats(itemId: String){
+        viewModelScope.launch { repository.refreshClothingUsageStats(itemId) }
+    }
+
+    fun clearForm(){
+        uiState= ClothingUiState(clothingItems = uiState.clothingItems)
+    }
     fun onClothNameChange(newName: String) {
         uiState = uiState.copy(clothName = newName)
     }
@@ -47,6 +86,27 @@ class ClothViewModel(private val repository: AppRepository) : ViewModel () {
 
     fun onTagsSelectedChange(newTags: List<String>) {
         uiState = uiState.copy(tags = newTags)
+    }
+
+    fun getClothCamisa(id:String): ClothingItem{
+        val camisa=getClothingById(id)?: uiState.clothingItems.firstOrNull() ?: ClothingItem(
+            id = id, title = "Camisa", category = "Camisas", brand = "", size = "", tags = emptyList(), dotColor = Color.Gray, totalUses = 0, avgUsesPerMonth = "0"
+        )
+        return camisa
+    }
+
+    fun getClothPantalon(id:String): ClothingItem{
+        val pantalon=getClothingById(id)?: uiState.clothingItems.firstOrNull() ?: ClothingItem(
+            id = id, title = "Pantalón", category = "Pantalones", brand = "", size = "", tags = emptyList(), dotColor = Color.Gray, totalUses = 0, avgUsesPerMonth = "0"
+        )
+        return pantalon
+    }
+
+    fun getClothPrenda(id:String): ClothingItem{
+        val prenda=getClothingById(id)?: uiState.clothingItems.firstOrNull() ?: ClothingItem(
+            id = id, title = "Prenda", category = "General", brand = "", size = "", tags = emptyList(), dotColor = Color.Gray, totalUses = 0, avgUsesPerMonth = "0"
+        )
+        return prenda
     }
 
     fun onMarcaChange(newMarca: String) {

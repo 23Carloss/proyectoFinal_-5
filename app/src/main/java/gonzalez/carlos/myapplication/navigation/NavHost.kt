@@ -3,6 +3,7 @@ package gonzalez.carlos.myapplication.navigation
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.*
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -15,16 +16,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.fragment.app.FragmentActivity
 import gonzalez.carlos.myapplication.ui.utilities.BiometricHelper
 import gonzalez.carlos.myapplication.data.ClothingItem
-import gonzalez.carlos.myapplication.data.OutfitItem
 import gonzalez.carlos.myapplication.data.UserProfile
-import gonzalez.carlos.myapplication.data.local.AppDatabase
-import gonzalez.carlos.myapplication.data.repository.AppRepository
-import gonzalez.carlos.myapplication.data.sampleClothingItems
-import gonzalez.carlos.myapplication.data.sampleOutfitItems
-import gonzalez.carlos.myapplication.data.sampleUserProfile
 import gonzalez.carlos.myapplication.screens.*
-import kotlinx.coroutines.launch
+import gonzalez.carlos.myapplication.viewModel.AuthViewModel
 import gonzalez.carlos.myapplication.viewModel.ClothViewModel
+import gonzalez.carlos.myapplication.viewModel.OutfitViewModel
+import gonzalez.carlos.myapplication.viewModel.ProfileViewModel
 import kotlin.collections.emptyList
 
 @Composable
@@ -33,18 +30,19 @@ fun AppNavigation(
     navController: NavHostController = rememberNavController()
 ) {
     val context = LocalContext.current
-    val database = remember { AppDatabase.getDatabase(context) }
-    val repository = remember { AppRepository(database) }
-    val coroutineScope = rememberCoroutineScope()
-    var selectedIdsForNewOutfit by remember { mutableStateOf<List<String>?>(null) }
+    val profileViewModel: ProfileViewModel=viewModel(factory = ProfileViewModel.Factory)
+    val outfitViewModel: OutfitViewModel =viewModel(factory = OutfitViewModel.Factory)
+    val authViewModel: AuthViewModel=viewModel(factory = AuthViewModel.Factory)
+    val clothViewModel: ClothViewModel=viewModel(factory = ClothViewModel.Factory)
 
-    val clothingListState by repository.allClothing.collectAsState(initial = emptyList())
-    val outfitListState by repository.allOutfits.collectAsState(initial = emptyList())
-    val userProfileState by repository.userProfile.collectAsState(initial = null)
+    val profileState= profileViewModel.uiState
+    val clothState=clothViewModel.uiState
+    val outfitState= outfitViewModel.uiState
+    val authState=authViewModel.uiState
 
-    val activeClothingList = clothingListState
-    val activeOutfitList = outfitListState
-    val activeUserProfile = userProfileState ?: UserProfile(name = "", email = "", phone = "", streakDays = 0)
+    val activeOutfitList= outfitState.outfits
+    val activeUserProfile = profileState.userProfile ?: UserProfile(name="", email = "", phone = "", streakDays = 0)
+    val activeClothingList = clothState.clothingItems
 
     val navigateToTab: (Int) -> Unit = { tabIndex ->
         val targetRoute: Any = when (tabIndex) {
@@ -67,9 +65,10 @@ fun AppNavigation(
         modifier = Modifier.padding(innerPadding)
     ) {
         composable<LoginRoute> {
+
             var loginError by remember { mutableStateOf<String?>(null) }
             LoginScreen(
-                isBiometricEnabled = userProfileState?.isBiometricsEnabled == true,
+
                 onNavigateToRegister = {
                     navController.navigate(RegisterRoute)
                 },
@@ -77,18 +76,9 @@ fun AppNavigation(
                     navController.navigate(ForgotPasswordRoute)
                 },
                 onLoginSuccess = { email, password ->
-                    coroutineScope.launch {
-                        val success = repository.loginUser(email, password)
-                        if (success) {
-                            loginError = null
-                            navController.navigate(InicioRoute) {
-                                popUpTo<LoginRoute> { inclusive = true }
-                            }
-                        } else {
-                            loginError = "Usuario no registrado o contraseña incorrecta."
-                        }
-                    }
-                },
+                    authViewModel.login(email,password)
+                }
+                ,
                 onBiometricAuth = {
                     val activity = context as? FragmentActivity
                     if (activity != null && BiometricHelper.isBiometricAvailable(activity)) {
@@ -97,11 +87,9 @@ fun AppNavigation(
                             title = "Acceso Biométrico",
                             subtitle = "Escanea tu huella digital para iniciar sesión",
                             onSuccess = {
-                                coroutineScope.launch {
-                                    loginError = null
-                                    navController.navigate(InicioRoute) {
-                                        popUpTo<LoginRoute> { inclusive = true }
-                                    }
+                                loginError = null
+                                navController.navigate(InicioRoute) {
+                                    popUpTo<LoginRoute> { inclusive = true }
                                 }
                             },
                             onError = { err ->
@@ -114,18 +102,30 @@ fun AppNavigation(
                 },
                 loginError = loginError
             )
-        }
 
+            LaunchedEffect(authState.loginSuccess){
+                if(authState.loginSuccess){
+                    navController.navigate(InicioRoute) {
+                        popUpTo<LoginRoute> { inclusive = true }
+                    }
+                }
+                authViewModel.clearState()
+            }
+        }
+        
         composable<ForgotPasswordRoute> {
+
             ForgotPasswordScreen(
                 onBackToLogin = { navController.popBackStack() },
                 onResetPassword = { email, newPassword, onResult ->
-                    coroutineScope.launch {
-                        val success = repository.resetPassword(email, newPassword)
-                        onResult(success)
-                    }
+                    authViewModel.resetPassword(email, newPassword)
+                    onResult(authState.resetPasswordSuccess)
                 }
             )
+            /*
+            LaunchedEffect(authstate.resetPasswordSuccess){
+                onResult(authstate.resetPasswordSuccess)
+            }*/
         }
 
         composable<RegisterRoute> {
@@ -134,14 +134,17 @@ fun AppNavigation(
                     navController.popBackStack()
                 },
                 onRegisterSuccess = { name, email, password ->
-                    coroutineScope.launch {
-                        repository.registerUser(name, email, password)
-                        navController.navigate(LoginRoute) {
-                            popUpTo<RegisterRoute> { inclusive = true }
-                        }
-                    }
+                    authViewModel.register(name, email, password)
+
                 }
             )
+            LaunchedEffect(authState.registrerSuccess) {
+                if(authState.registrerSuccess==true){
+                    navController.navigate(LoginRoute) {
+                        popUpTo<RegisterRoute> { inclusive = true }
+                    }
+                }
+            }
         }
 
         composable<ArmarioRoute> {
@@ -164,8 +167,8 @@ fun AppNavigation(
 
         composable<DetallePrendaRoute> { backStackEntry ->
             val detail: DetallePrendaRoute = backStackEntry.toRoute()
-            LaunchedEffect(detail.itemId) { repository.refreshClothingUsageStats(detail.itemId) }
-            val item = activeClothingList.find { it.id == detail.itemId } ?: activeClothingList.firstOrNull() ?: ClothingItem(
+            LaunchedEffect(detail.itemId) { clothViewModel.refreshUstats(detail.itemId)}
+            val item = clothViewModel.getClothingById(detail.itemId) ?: activeClothingList.firstOrNull() ?: ClothingItem(
                 id = detail.itemId, title = "Prenda", category = "General", brand = "", size = "", tags = emptyList(), dotColor = Color.Gray, totalUses = 0, avgUsesPerMonth = "0"
             )
 
@@ -174,7 +177,7 @@ fun AppNavigation(
                 onBackClick = { navController.popBackStack() },
                 onEditClick = { navController.navigate(EditarPrendaRoute(item.id)) },
                 onDeleteClick = {
-                    coroutineScope.launch { repository.deleteClothing(item) }
+                    clothViewModel.deleteClothing(item)
                     navController.popBackStack()
                 },
                 selectedNavTab = 0,
@@ -184,11 +187,8 @@ fun AppNavigation(
 
         composable<EditarPrendaRoute> { backStackEntry ->
             val detail: EditarPrendaRoute = backStackEntry.toRoute()
-            val item = activeClothingList.find { it.id == detail.itemId } ?: activeClothingList.firstOrNull() ?: ClothingItem(
-                id = detail.itemId, title = "Prenda", category = "General", brand = "", size = "", tags = emptyList(), dotColor = Color.Gray, totalUses = 0, avgUsesPerMonth = "0"
-            )
-            val viewModel: ClothViewModel = viewModel(factory = ClothViewModel.Factory)
-
+            val item = clothViewModel.getClothPrenda(detail.itemId)
+            //val viewModel: ClothViewModel = viewModel(factory = ClothViewModel.Factory)
 
             EditarPrendaScreen(
                 item = item,
@@ -196,14 +196,14 @@ fun AppNavigation(
                 onSaveSuccess = { navController.popBackStack() },
                 selectedNavTab = 0,
                 onNavTabSelected = navigateToTab,
-                viewModel = viewModel
+                viewModel = clothViewModel
             )
         }
 
         composable<RegistrarPrendaRoute> {
-            val viewModel: ClothViewModel = viewModel(factory = ClothViewModel.Factory)
+            //val viewModel: ClothViewModel = viewModel(factory = ClothViewModel.Factory)
             RegistrarPrendaFlujoScreen(
-                viewModel = viewModel,
+                viewModel = clothViewModel,
                 onCancelarOFinalizar = {
                     navController.navigate(ArmarioRoute) {
                         popUpTo<ArmarioRoute> { inclusive = false }
@@ -212,33 +212,13 @@ fun AppNavigation(
                 }
             )
         }
-//        composable<RegistrarPrendaRoute2> {
-//            RegistrarPrendaPaso2(
-//                onAtrasClick = { navController.popBackStack() },
-//                onContinuarClick = { navController.navigate(RegistrarPrendaRoute3) }
-//            )
-//        }
-//
-//        composable<RegistrarPrendaRoute3> {
-//            RegistrarPrendaPaso3(
-//                onAtrasClick = { navController.popBackStack() },
-//                onContinuarClick = {
-//                    navController.navigate(ArmarioRoute) {
-//                        popUpTo<ArmarioRoute> { inclusive = false }
-//                        launchSingleTop = true
-//                    }
-//                }
-//            )
-//        }
 
         composable<ProfileRoute> {
             ProfileScreen(
                 userProfile = activeUserProfile,
                 onBackClick = { navController.popBackStack() },
-                onSaveProfile = { updatedUser ->
-                    coroutineScope.launch {
-                        repository.saveUser(updatedUser)
-                    }
+                onSaveProfile = {
+                    profileViewModel.saveProfile(it)
                 },
                 onLogoutClick = {
                     navController.navigate(LoginRoute) {
@@ -261,7 +241,7 @@ fun AppNavigation(
                 onOutfitClick = { outfit ->
                     navController.navigate(DetalleOutfitRoute(outfit.id))
                 },
-                onFavoriteChange = { updatedOutfit -> coroutineScope.launch { repository.saveOutfit(updatedOutfit) } },
+                onFavoriteChange = { outfitViewModel.toggleFavorite(it)},
                 onSeeAllClothesClick = {
                     navigateToTab(0)
                 },
@@ -287,7 +267,7 @@ fun AppNavigation(
                 onOutfitClick = { outfit ->
                     navController.navigate(DetalleOutfitRoute(outfit.id))
                 },
-                onFavoriteChange = { updatedOutfit -> coroutineScope.launch { repository.saveOutfit(updatedOutfit) } },
+                onFavoriteChange = { outfitViewModel.toggleFavorite(it)},
                 onAddClick = { navController.navigate(CrearOutfitRoute) },
                 onProfileClick = { navigateToTab(3) },
                 selectedNavTab = 1,
@@ -297,18 +277,22 @@ fun AppNavigation(
 
         composable<DetalleOutfitRoute> { backStackEntry ->
             val detail: DetalleOutfitRoute = backStackEntry.toRoute()
-            val outfit = activeOutfitList.find { it.id == detail.outfitId } ?: activeOutfitList.firstOrNull() ?: OutfitItem(
+            // Esto de aqui abajo no va va en los models,ya hice el getOutfitById y el getClothById
+            /*
+            val outfit = outfitViewModel.getOutfitById(detail.outfitId) ?: activeOutfitList.firstOrNull() ?: OutfitItem(
                 id = detail.outfitId, title = "Outfit", category = "General", itemsCountText = "0 prendas", tags = emptyList()
-            )
+            )*/
+            // Esto es una posibilidad
+            val outfit=outfitViewModel.getOutfit(detail.outfitId)
 
             DetalleOutfitScreen(
                 outfit = outfit,
                 clothingItems = activeClothingList,
                 onBackClick = { navController.popBackStack() },
                 onEditClick = { navController.navigate(EditarOutfitRoute(outfit.id)) },
-                onFavoriteChange = { updatedOutfit -> coroutineScope.launch { repository.saveOutfit(updatedOutfit) } },
+                onFavoriteChange = { outfitViewModel.saveOutfit(it) },
                 onDeleteClick = {
-                    coroutineScope.launch { repository.deleteOutfit(outfit) }
+                    outfitViewModel.deleteOutfit(outfit)
                     navController.popBackStack()
                 },
                 onItemClick = { item -> navController.navigate(DetallePrendaRoute(item.id)) },
@@ -319,16 +303,15 @@ fun AppNavigation(
 
         composable<EditarOutfitRoute> { backStackEntry ->
             val detail: EditarOutfitRoute = backStackEntry.toRoute()
-            val outfit = activeOutfitList.find { it.id == detail.outfitId } ?: activeOutfitList.firstOrNull() ?: OutfitItem(
-                id = detail.outfitId, title = "Outfit", category = "General", itemsCountText = "0 prendas", tags = emptyList()
-            )
+
+            val outfit=outfitViewModel.getOutfit(detail.outfitId)
 
             EditarOutfitScreen(
                 outfit = outfit,
                 availableItems = activeClothingList,
                 onBackClick = { navController.popBackStack() },
-                onSaveSuccess = { updatedOutfit ->
-                    coroutineScope.launch { repository.saveOutfit(updatedOutfit) }
+                onSaveSuccess = {
+                    outfitViewModel.saveOutfit(it)
                     navController.popBackStack()
                 },
                 selectedNavTab = 1,
@@ -339,15 +322,17 @@ fun AppNavigation(
         composable<CrearOutfitRoute> {
             CrearOutfitScreen(
                 availableItems = activeClothingList,
-                selectedIdsFromCloset = selectedIdsForNewOutfit,
+                selectedIdsFromCloset = outfitState.selectedClothingsIds,
                 onBackClick = { navController.popBackStack() },
-                onSaveSuccess = { newOutfit ->
-                    coroutineScope.launch { repository.saveOutfit(newOutfit) }
-                    selectedIdsForNewOutfit = null
+                onSaveSuccess = {
+                    outfitViewModel.saveOutfit(it)
+                    outfitViewModel.setSelectedClothingsIds(
+                        emptyList()
+                    )
                     navController.popBackStack()
                 },
                 onSelectFromClosetClick = { currentIds ->
-                    selectedIdsForNewOutfit = currentIds
+                    outfitViewModel.setSelectedClothingsIds(currentIds)
                     navController.navigate(SeleccionarPrendaRoute)
                 },
                 selectedNavTab = 1,
@@ -359,9 +344,9 @@ fun AppNavigation(
             SeleccionarPrenda(
                 clothingItems = activeClothingList,
                 onBackClick = { navController.popBackStack() },
-                selectedItemIds = selectedIdsForNewOutfit.orEmpty(),
+                selectedItemIds = outfitState.selectedClothingsIds,
                 onSelectionConfirmed = { ids ->
-                    selectedIdsForNewOutfit = ids
+                    outfitViewModel.setSelectedClothingsIds(ids)
                     navController.popBackStack()
                 },
                 selectedNavTab = 1,
@@ -381,31 +366,35 @@ fun AppNavigation(
 
         composable<OutfitDiarioPaso2Route> { backStackEntry ->
             val route: OutfitDiarioPaso2Route = backStackEntry.toRoute()
-            val camisa = activeClothingList.find { it.id == route.camisaId } ?: activeClothingList.firstOrNull() ?: ClothingItem(
+            //  estos 2 no van aqui
+            // son posibilidades
+            val camisa = clothViewModel.getClothCamisa(route.camisaId)
+            /*
+            val camisa = clothViewModel.getClothingById(route.camisaId)?: activeClothingList.firstOrNull() ?: ClothingItem(
                 id = route.camisaId, title = "Camisa", category = "Camisas", brand = "", size = "", tags = emptyList(), dotColor = Color.Gray, totalUses = 0, avgUsesPerMonth = "0"
             )
+
             val pantalon = activeClothingList.find { it.id == route.pantalonId } ?: activeClothingList.firstOrNull() ?: ClothingItem(
                 id = route.pantalonId, title = "Pantalón", category = "Pantalones", brand = "", size = "", tags = emptyList(), dotColor = Color.Gray, totalUses = 0, avgUsesPerMonth = "0"
-            )
+            )*/
+            val pantalon = clothViewModel.getClothPantalon(route.pantalonId)
             OutfitDiarioPaso2Screen(
                 camisa = camisa,
                 pantalon = pantalon,
                 clothingItems = activeClothingList,
                 onBackClick = { navController.popBackStack() },
                 onSave = { zapato, accesorios ->
-                    coroutineScope.launch {
-                        val registered = repository.registerDailyOutfit(
-                            listOf(camisa.id, pantalon.id, zapato?.id.orEmpty()) + accesorios.map { it.id }
-                        )
-                        if (registered) {
-                            navController.navigate(InicioRoute) {
-                                popUpTo<InicioRoute> { inclusive = false }
-                                launchSingleTop = true
-                            }
-                        }
-                    }
+                    val selectedIds =
+                        listOfNotNull(camisa.id, pantalon.id, zapato?.id)+accesorios.map{it.id}
+                    outfitViewModel.registerDaily(selectedIds)
                 }
             )
+            LaunchedEffect(outfitViewModel.dailyOutfitRegistered) {
+                if (outfitViewModel.dailyOutfitRegistered){
+                    navController.navigate(InicioRoute)
+                    outfitViewModel.clearDailyOutfitState()
+                }
+            }
         }
     }
 }
