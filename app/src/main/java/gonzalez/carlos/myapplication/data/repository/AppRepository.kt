@@ -30,7 +30,10 @@ class AppRepository(private val database: AppDatabase) {
 
     private val auth = FirebaseAuth.getInstance()
     private val db = FirebaseFirestore.getInstance()
-
+    // ejemplo 
+    // private val firebCloth: FirebaseClothDataSource;
+    // y cada que sea obtener o gestionar un Entidad, vas a poner primero el dao y lo que resulte del dao poner 
+    // firebCloth.insertCloth(ClothItem);
     private val currentUserEmailFlow = MutableStateFlow(auth.currentUser?.email ?: "guest@cloudcloset.com")
 
     init {
