@@ -22,6 +22,12 @@ import gonzalez.carlos.myapplication.data.local.AppDatabase
 import gonzalez.carlos.myapplication.data.local.entity.ClothingEntity
 import gonzalez.carlos.myapplication.data.local.entity.OutfitEntity
 import gonzalez.carlos.myapplication.data.local.entity.DailyOutfitEntity
+import gonzalez.carlos.myapplication.data.remote.firebase.FirebaseClothDataSource
+import gonzalez.carlos.myapplication.data.remote.firebase.FirebaseOutfitDataSource
+import gonzalez.carlos.myapplication.data.remote.firebase.FirebaseDailyOutfitDataSource
+import gonzalez.carlos.myapplication.data.mapers.ClothingMappers
+import gonzalez.carlos.myapplication.data.mapers.OutfitMappers
+import gonzalez.carlos.myapplication.data.dtos.DailyOutfitDTO
 import java.time.LocalDate
 import java.util.UUID
 
@@ -30,6 +36,13 @@ class AppRepository(private val database: AppDatabase) {
 
     private val auth = FirebaseAuth.getInstance()
     private val db = FirebaseFirestore.getInstance()
+
+    private val fireCloth = FirebaseClothDataSource()
+    private val fireOutfit = FirebaseOutfitDataSource()
+    private val fireDailyOutfit = FirebaseDailyOutfitDataSource()
+
+    private val clothingMappers = ClothingMappers()
+    private val outfitMappers = OutfitMappers()
 
     private val currentUserEmailFlow = MutableStateFlow(auth.currentUser?.email ?: "guest@cloudcloset.com")
 
@@ -133,20 +146,8 @@ class AppRepository(private val database: AppDatabase) {
 
         try {
             val docId = if (item.id.isBlank() || item.id == "0") UUID.randomUUID().toString() else item.id
-            val data = hashMapOf(
-                "userEmail" to email,
-                "title" to item.title,
-                "category" to ClothingCategories.canonical(item.category),
-                "brand" to item.brand,
-                "size" to item.size,
-                "tags" to item.tags,
-                "dotColorHex" to String.format("#%08X", item.dotColor.toArgb()),
-                "totalUses" to item.totalUses,
-                "avgUsesPerMonth" to item.avgUsesPerMonth,
-                "purchaseLink" to item.purchaseLink,
-                "imageUri" to item.imageUri
-            )
-            db.collection("clothing_items").document(docId).set(data).await()
+            val dto = with(clothingMappers) { entity.toDto().copy(documentId = docId) }
+            fireCloth.insertCloth(dto)
         } catch (e: Exception) {
             // Offline fallback
         }
@@ -176,7 +177,7 @@ class AppRepository(private val database: AppDatabase) {
 
         try {
             if (item.id.isNotBlank()) {
-                db.collection("clothing_items").document(item.id).delete().await()
+                fireCloth.deleteCloth(item.id)
             }
         } catch (e: Exception) {
             // Offline fallback
@@ -205,22 +206,8 @@ class AppRepository(private val database: AppDatabase) {
 
         try {
             val docId = if (item.id.isBlank()) UUID.randomUUID().toString() else item.id
-            val data = hashMapOf(
-                "userEmail" to email,
-                "title" to item.title,
-                "category" to ClothingCategories.canonical(item.category),
-                "itemsCountText" to item.itemsCountText,
-                "tags" to item.tags,
-                "dotColorHex" to String.format("#%08X", item.dotColor.toArgb()),
-                "isFavorite" to item.isFavorite,
-                "isMine" to item.isMine,
-                "isPublic" to item.isPublic,
-                "author" to item.author,
-                "purchaseLink" to item.purchaseLink,
-                "imageUri" to item.imageUri,
-                "clothingItemIds" to item.clothingItemIds
-            )
-            db.collection("outfits").document(docId).set(data).await()
+            val dto = with(outfitMappers) { entity.toDto().copy(documentId = docId) }
+            fireOutfit.insertOutfit(dto)
         } catch (e: Exception) {
             // Offline fallback
         }
@@ -248,7 +235,7 @@ class AppRepository(private val database: AppDatabase) {
 
         try {
             if (item.id.isNotBlank()) {
-                db.collection("outfits").document(item.id).delete().await()
+                fireOutfit.deleteOutfit(item.id)
             }
         } catch (e: Exception) {
             // Offline fallback
@@ -272,12 +259,14 @@ class AppRepository(private val database: AppDatabase) {
 
             try {
                 val dailyId = UUID.randomUUID().toString()
-                val data = hashMapOf(
-                    "userEmail" to email,
-                    "date" to dateKey,
-                    "clothingItemIds" to selectedIds
+                val dto = DailyOutfitDTO(
+                    documentId = dailyId,
+                    id = dailyId,
+                    userEmail = email,
+                    date = dateKey,
+                    clothingItemIds = selectedIds
                 )
-                db.collection("daily_outfits").document(dailyId).set(data).await()
+                fireDailyOutfit.insertDailyOutfit(dto)
             } catch (e: Exception) {
                 // Offline fallback
             }
