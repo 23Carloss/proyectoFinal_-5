@@ -14,7 +14,7 @@ import gonzalez.carlos.myapplication.data.local.entity.DailyOutfitEntity
 
 @Database(
     entities = [ClothingEntity::class, OutfitEntity::class, DailyOutfitEntity::class],
-    version = 8,
+    version = 9,
     exportSchema = false
 )
 @TypeConverters(Converters::class)

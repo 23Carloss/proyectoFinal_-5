@@ -15,12 +15,13 @@ class Converters {
     }
 
     @TypeConverter
-    fun fromStringList(value: String): List<String> {
-        return if (value.isBlank()) emptyList() else value.split(",").map { it.trim() }
+    fun fromStringList(value: String?): List<String> {
+        if (value.isNullOrBlank()) return emptyList()
+        return value.split(",").map { it.trim() }
     }
 
     @TypeConverter
-    fun fromListString(list: List<String>): String {
-        return list.joinToString(",")
+    fun fromListString(list: List<String>?): String {
+        return list?.joinToString(",") ?: ""
     }
 }

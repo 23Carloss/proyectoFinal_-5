@@ -29,7 +29,8 @@ import java.util.Calendar
 fun RegisterScreen(
     modifier: Modifier = Modifier,
     onNavigateToLogin: () -> Unit = {},
-    onRegisterSuccess: (name: String, email: String, password: String) -> Unit = { _, _, _ -> }
+    onRegisterSuccess: (name: String, email: String, password: String) -> Unit = { _, _, _ -> },
+    registerError: String? = null
 ) {
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
@@ -304,6 +305,19 @@ fun RegisterScreen(
             )
 
             Spacer(modifier = Modifier.height(28.dp))
+
+            if (!registerError.isNullOrEmpty()) {
+                Text(
+                    text = registerError,
+                    fontFamily = PlusJakartaSansFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 14.sp,
+                    color = Color(0xFFD32F2F),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+            }
 
             Button(
                 onClick = { validateAndRegister() },

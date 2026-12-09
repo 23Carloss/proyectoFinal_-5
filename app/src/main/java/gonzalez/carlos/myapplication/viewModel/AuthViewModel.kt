@@ -31,10 +31,15 @@ class AuthViewModel(private val repository: AppRepository): ViewModel() {
         )}
     }
 
-    fun register(name:String, email:String, passw:String){
+    fun register(name: String, email: String, passw: String) {
         viewModelScope.launch {
-            repository.registerUser(name,email,passw)
-            uiState=uiState.copy(registrerSuccess = true)
+            uiState = uiState.copy(isLoading = true, registerError = null)
+            val success = repository.registerUser(name, email, passw)
+            uiState = uiState.copy(
+                isLoading = false,
+                registrerSuccess = success,
+                registerError = if (!success) "Error al registrar. Verifica la configuración de Firebase Email/Password." else null
+            )
         }
     }
 

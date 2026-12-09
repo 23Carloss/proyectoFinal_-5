@@ -94,36 +94,38 @@ class AppRepository(private val database: AppDatabase) {
         }
     }
 
-    val userProfile: Flow<UserProfile?> = callbackFlow {
-        val uid = auth.currentUser?.uid
-        if (uid == null) {
-            trySend(null)
-            close()
-            return@callbackFlow
-        }
-        val listener = db.collection("users").document(uid)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    trySend(null)
-                    return@addSnapshotListener
-                }
-                if (snapshot != null && snapshot.exists()) {
-                    val data = snapshot.data
-                    val defaultPfp = "android.resource://gonzalez.carlos.myapplication/${R.drawable.profile2}"
-                    val profile = UserProfile(
-                        name = data?.get("name") as? String ?: "",
-                        email = data?.get("email") as? String ?: auth.currentUser?.email ?: "",
-                        phone = data?.get("phone") as? String ?: "",
-                        isBiometricsEnabled = data?.get("isBiometricsEnabled") as? Boolean ?: false,
-                        streakDays = (data?.get("streakDays") as? Long)?.toInt() ?: 0,
-                        pfpUri = (data?.get("pfpUri") as? String)?.takeIf { it.isNotBlank() } ?: defaultPfp
-                    )
-                    trySend(profile)
-                } else {
-                    trySend(null)
-                }
+    val userProfile: Flow<UserProfile?> = currentUserEmailFlow.flatMapLatest { _ ->
+        callbackFlow {
+            val uid = auth.currentUser?.uid
+            if (uid == null) {
+                trySend(null)
+                awaitClose { }
+                return@callbackFlow
             }
-        awaitClose { listener.remove() }
+            val listener = db.collection("users").document(uid)
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) {
+                        trySend(null)
+                        return@addSnapshotListener
+                    }
+                    if (snapshot != null && snapshot.exists()) {
+                        val data = snapshot.data
+                        val defaultPfp = "android.resource://gonzalez.carlos.myapplication/${R.drawable.profile2}"
+                        val profile = UserProfile(
+                            name = data?.get("name") as? String ?: "",
+                            email = data?.get("email") as? String ?: auth.currentUser?.email ?: "",
+                            phone = data?.get("phone") as? String ?: "",
+                            isBiometricsEnabled = data?.get("isBiometricsEnabled") as? Boolean ?: false,
+                            streakDays = (data?.get("streakDays") as? Long)?.toInt() ?: 0,
+                            pfpUri = (data?.get("pfpUri") as? String)?.takeIf { it.isNotBlank() } ?: defaultPfp
+                        )
+                        trySend(profile)
+                    } else {
+                        trySend(null)
+                    }
+                }
+            awaitClose { listener.remove() }
+        }
     }
 
     suspend fun saveClothing(item: ClothingItem) {
@@ -297,20 +299,25 @@ class AppRepository(private val database: AppDatabase) {
         }
     }
 
-    suspend fun registerUser(name: String, email: String, password: String) {
-        val authResult = auth.createUserWithEmailAndPassword(email.trim(), password).await()
-        val uid = authResult.user?.uid ?: return
-        val defaultPfp = "android.resource://gonzalez.carlos.myapplication/${R.drawable.profilepfp}"
-        val data = hashMapOf(
-            "name" to name.ifBlank { email.substringBefore("@") },
-            "email" to email.trim(),
-            "phone" to "",
-            "isBiometricsEnabled" to false,
-            "streakDays" to 0,
-            "pfpUri" to defaultPfp
-        )
-        db.collection("users").document(uid).set(data).await()
-        currentUserEmailFlow.value = email.trim()
+    suspend fun registerUser(name: String, email: String, password: String): Boolean {
+        return try {
+            val authResult = auth.createUserWithEmailAndPassword(email.trim(), password).await()
+            val uid = authResult.user?.uid ?: return false
+            val defaultPfp = "android.resource://gonzalez.carlos.myapplication/${R.drawable.profilepfp}"
+            val data = hashMapOf(
+                "name" to name.ifBlank { email.substringBefore("@") },
+                "email" to email.trim(),
+                "phone" to "",
+                "isBiometricsEnabled" to false,
+                "streakDays" to 0,
+                "pfpUri" to defaultPfp
+            )
+            db.collection("users").document(uid).set(data).await()
+            currentUserEmailFlow.value = email.trim()
+            true
+        } catch (e: Exception) {
+            false
+        }
     }
 
     suspend fun loginUser(email: String, password: String): Boolean {
@@ -332,7 +339,8 @@ class AppRepository(private val database: AppDatabase) {
         }
     }
 
-    private fun parseColor(colorHex: String): Color {
+    private fun parseColor(colorHex: String?): Color {
+        if (colorHex.isNullOrBlank()) return Color(0xFFC87A4B)
         return try {
             val colorInt = android.graphics.Color.parseColor(colorHex)
             Color(colorInt)

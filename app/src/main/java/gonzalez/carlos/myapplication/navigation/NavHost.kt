@@ -80,13 +80,13 @@ fun AppNavigation(
                 loginError = authState.loginError
             )
 
-            LaunchedEffect(authState.loginSuccess){
-                if(authState.loginSuccess){
+            LaunchedEffect(authState.loginSuccess) {
+                if (authState.loginSuccess) {
+                    authViewModel.clearState()
                     navController.navigate(InicioRoute) {
                         popUpTo<LoginRoute> { inclusive = true }
                     }
                 }
-                authViewModel.clearState()
             }
         }
         
@@ -112,11 +112,12 @@ fun AppNavigation(
                 },
                 onRegisterSuccess = { name, email, password ->
                     authViewModel.register(name, email, password)
-
-                }
+                },
+                registerError = authState.registerError
             )
             LaunchedEffect(authState.registrerSuccess) {
-                if(authState.registrerSuccess==true){
+                if (authState.registrerSuccess) {
+                    authViewModel.clearState()
                     navController.navigate(LoginRoute) {
                         popUpTo<RegisterRoute> { inclusive = true }
                     }
