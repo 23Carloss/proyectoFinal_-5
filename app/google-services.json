@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "114198404134",
+    "project_id": "cloudcloset-7bc98",
+    "storage_bucket": "cloudcloset-7bc98.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:114198404134:android:a53b904ca323f2414cdae7",
+        "android_client_info": {
+          "package_name": "gonzalez.carlos.myapplication"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAeb8dQVTE9mH4OOvnO45nOG50hJlObvB0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
