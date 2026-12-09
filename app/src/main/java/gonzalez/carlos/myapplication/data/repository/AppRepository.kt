@@ -45,10 +45,12 @@ class AppRepository(private val database: AppDatabase) {
     private val outfitMappers = OutfitMappers()
 
     private val currentUserEmailFlow = MutableStateFlow(auth.currentUser?.email ?: "guest@cloudcloset.com")
+    private val currentUserUidFlow = MutableStateFlow(auth.currentUser?.uid)
 
     init {
         auth.addAuthStateListener { firebaseAuth ->
             currentUserEmailFlow.value = firebaseAuth.currentUser?.email ?: "guest@cloudcloset.com"
+            currentUserUidFlow.value = firebaseAuth.currentUser?.uid
         }
     }
 
@@ -94,9 +96,8 @@ class AppRepository(private val database: AppDatabase) {
         }
     }
 
-    val userProfile: Flow<UserProfile?> = currentUserEmailFlow.flatMapLatest { _ ->
+    val userProfile: Flow<UserProfile?> = currentUserUidFlow.flatMapLatest { uid ->
         callbackFlow {
-            val uid = auth.currentUser?.uid
             if (uid == null) {
                 trySend(null)
                 awaitClose { }
@@ -128,30 +129,53 @@ class AppRepository(private val database: AppDatabase) {
         }
     }
 
+    suspend fun syncAllFromCloud() {
+        val email = currentUserEmailFlow.value
+        if (email == "guest@cloudcloset.com") return
+        runCatching {
+            val remoteCloths = fireCloth.getCloths()
+                .filter { it.userEmail == email }
+                .map { with(clothingMappers) { it.toEntity() } }
+            remoteCloths.forEach { database.clothingDao().insertClothing(it) }
+        }
+        runCatching {
+            val remoteOutfits = fireOutfit.getOutfit()
+                .filter { it.userEmail == email }
+                .map { with(outfitMappers) { it.toEntity() } }
+            remoteOutfits.forEach { database.outfitDao().insertOutfit(it) }
+        }
+        runCatching {
+            val remoteDaily = fireDailyOutfit.getDailyOutfit()
+                .filter { it.userEmail == email }
+                .map { dto ->
+                    DailyOutfitEntity(
+                        id = dto.id.ifBlank { dto.documentId },
+                        userEmail = dto.userEmail,
+                        date = dto.date,
+                        clothingItemIds = dto.clothingItemIds
+                    )
+                }
+            remoteDaily.forEach { database.dailyOutfitDao().insert(it) }
+        }
+    }
+
+    // --- CLOTHING ---
+
     suspend fun saveClothing(item: ClothingItem) {
         val email = currentUserEmailFlow.value
-        val entity = ClothingEntity(
-            id = item.id.toIntOrNull() ?: 0,
-            userEmail = email,
-            title = item.title,
-            category = ClothingCategories.canonical(item.category),
-            brand = item.brand,
-            size = item.size,
-            tags = item.tags,
-            dotColorHex = String.format("#%08X", item.dotColor.toArgb()),
-            totalUses = item.totalUses,
-            avgUsesPerMonth = item.avgUsesPerMonth,
-            purchaseLink = item.purchaseLink,
-            imageUri = item.imageUri
-        )
-        database.clothingDao().insertClothing(entity)
-
-        try {
-            val docId = if (item.id.isBlank() || item.id == "0") UUID.randomUUID().toString() else item.id
-            val dto = with(clothingMappers) { entity.toDto().copy(documentId = docId) }
+        val existingId = item.id.toIntOrNull() ?: 0
+        val entity = item.toEntity(email, existingId)
+        val insertedRowId = database.clothingDao().insertClothing(entity)
+        val finalId = if (existingId != 0) existingId else insertedRowId.toInt()
+        val savedEntity = entity.copy(id = finalId)
+        runCatching {
+            val dto = with(clothingMappers) {
+                savedEntity.toDto().copy(
+                    id = finalId,
+                    documentId = finalId.toString()
+                )
+            }
             fireCloth.insertCloth(dto)
-        } catch (e: Exception) {
-            // Offline fallback
         }
     }
 
@@ -161,120 +185,66 @@ class AppRepository(private val database: AppDatabase) {
 
     suspend fun deleteClothing(item: ClothingItem) {
         val email = currentUserEmailFlow.value
-        val entity = ClothingEntity(
-            id = item.id.toIntOrNull() ?: 0,
-            userEmail = email,
-            title = item.title,
-            category = ClothingCategories.canonical(item.category),
-            brand = item.brand,
-            size = item.size,
-            tags = item.tags,
-            dotColorHex = String.format("#%08X", item.dotColor.toArgb()),
-            totalUses = item.totalUses,
-            avgUsesPerMonth = item.avgUsesPerMonth,
-            purchaseLink = item.purchaseLink,
-            imageUri = item.imageUri
-        )
+        val existingId = item.id.toIntOrNull() ?: return
+        val entity = item.toEntity(email, existingId)
         database.clothingDao().deleteClothing(entity)
-
-        try {
-            if (item.id.isNotBlank()) {
-                fireCloth.deleteCloth(item.id)
-            }
-        } catch (e: Exception) {
-            // Offline fallback
+        runCatching {
+            fireCloth.deleteCloth(existingId.toString())
         }
     }
 
     suspend fun saveOutfit(item: OutfitItem) {
         val email = currentUserEmailFlow.value
-        val entity = OutfitEntity(
-            id = item.id,
-            userEmail = email,
-            title = item.title,
-            category = ClothingCategories.canonical(item.category),
-            itemsCountText = item.itemsCountText,
-            tags = item.tags,
-            dotColorHex = String.format("#%08X", item.dotColor.toArgb()),
-            isFavorite = item.isFavorite,
-            isMine = item.isMine,
-            isPublic = item.isPublic,
-            author = item.author,
-            purchaseLink = item.purchaseLink,
-            imageUri = item.imageUri,
-            clothingItemIds = item.clothingItemIds
-        )
+        val finalId = item.id.ifBlank { UUID.randomUUID().toString() }
+        val entity = item.toEntity(email, finalId)
         database.outfitDao().insertOutfit(entity)
-
-        try {
-            val docId = if (item.id.isBlank()) UUID.randomUUID().toString() else item.id
-            val dto = with(outfitMappers) { entity.toDto().copy(documentId = docId) }
+        runCatching {
+            val dto = with(outfitMappers) {
+                entity.toDto().copy(
+                    id = finalId,
+                    documentId = finalId
+                )
+            }
             fireOutfit.insertOutfit(dto)
-        } catch (e: Exception) {
-            // Offline fallback
         }
     }
 
     suspend fun deleteOutfit(item: OutfitItem) {
+        if (item.id.isBlank()) return
         val email = currentUserEmailFlow.value
-        val entity = OutfitEntity(
-            id = item.id,
-            userEmail = email,
-            title = item.title,
-            category = ClothingCategories.canonical(item.category),
-            itemsCountText = item.itemsCountText,
-            tags = item.tags,
-            dotColorHex = String.format("#%08X", item.dotColor.toArgb()),
-            isFavorite = item.isFavorite,
-            isMine = item.isMine,
-            isPublic = item.isPublic,
-            author = item.author,
-            purchaseLink = item.purchaseLink,
-            imageUri = item.imageUri,
-            clothingItemIds = item.clothingItemIds
-        )
+        val entity = item.toEntity(email, item.id)
         database.outfitDao().deleteOutfit(entity)
-
-        try {
-            if (item.id.isNotBlank()) {
-                fireOutfit.deleteOutfit(item.id)
-            }
-        } catch (e: Exception) {
-            // Offline fallback
+        runCatching {
+            fireOutfit.deleteOutfit(item.id)
         }
     }
 
     suspend fun registerDailyOutfit(itemIds: List<String>, date: LocalDate = LocalDate.now()): Boolean {
-        return database.withTransaction {
-            val email = currentUserEmailFlow.value
-            val selectedIds = itemIds.filter(String::isNotBlank).distinct()
-            val dateKey = date.toString()
-            val saved = database.dailyOutfitDao().insert(
-                DailyOutfitEntity(
-                    id = UUID.randomUUID().toString(),
-                    userEmail = email,
-                    date = dateKey,
-                    clothingItemIds = selectedIds
-                )
-            ) != -1L
-            if (!saved) return@withTransaction false
+        val email = currentUserEmailFlow.value
+        val selectedIds = itemIds.filter(String::isNotBlank).distinct()
+        val dateKey = date.toString()
+        val sharedId = UUID.randomUUID().toString()
+        val saved = database.dailyOutfitDao().insert(
+            DailyOutfitEntity(
+                id = sharedId,
+                userEmail = email,
+                date = dateKey,
+                clothingItemIds = selectedIds
+            )
+        ) != -1L
 
-            try {
-                val dailyId = UUID.randomUUID().toString()
-                val dto = DailyOutfitDTO(
-                    documentId = dailyId,
-                    id = dailyId,
-                    userEmail = email,
-                    date = dateKey,
-                    clothingItemIds = selectedIds
-                )
-                fireDailyOutfit.insertDailyOutfit(dto)
-            } catch (e: Exception) {
-                // Offline fallback
-            }
-
-            true
+        if (!saved) return false
+        runCatching {
+            val dto = DailyOutfitDTO(
+                documentId = sharedId,
+                id = sharedId,
+                userEmail = email,
+                date = dateKey,
+                clothingItemIds = selectedIds
+            )
+            fireDailyOutfit.insertDailyOutfit(dto)
         }
+        return true
     }
 
     suspend fun refreshClothingUsageStats(clothingItemId: String) {
@@ -282,8 +252,8 @@ class AppRepository(private val database: AppDatabase) {
     }
 
     suspend fun saveUser(user: UserProfile, password: String = "") {
-        try {
-            val uid = auth.currentUser?.uid ?: "guest_uid"
+        runCatching {
+            val uid = auth.currentUser?.uid ?: return@runCatching
             val data = hashMapOf(
                 "name" to user.name,
                 "email" to user.email,
@@ -294,36 +264,32 @@ class AppRepository(private val database: AppDatabase) {
             )
             db.collection("users").document(uid).set(data, SetOptions.merge()).await()
             currentUserEmailFlow.value = user.email
-        } catch (e: Exception) {
-            // Offline fallback
         }
     }
 
-    suspend fun registerUser(name: String, email: String, password: String): Boolean {
-        return try {
-            val authResult = auth.createUserWithEmailAndPassword(email.trim(), password).await()
-            val uid = authResult.user?.uid ?: return false
-            val defaultPfp = "android.resource://gonzalez.carlos.myapplication/${R.drawable.profilepfp}"
-            val data = hashMapOf(
-                "name" to name.ifBlank { email.substringBefore("@") },
-                "email" to email.trim(),
-                "phone" to "",
-                "isBiometricsEnabled" to false,
-                "streakDays" to 0,
-                "pfpUri" to defaultPfp
-            )
-            db.collection("users").document(uid).set(data).await()
-            currentUserEmailFlow.value = email.trim()
-            true
-        } catch (e: Exception) {
-            false
-        }
+    suspend fun registerUser(name: String, email: String, password: String) {
+        val authResult = auth.createUserWithEmailAndPassword(email.trim(), password).await()
+        val uid = authResult.user?.uid ?: return
+        val defaultPfp = "android.resource://gonzalez.carlos.myapplication/${R.drawable.profilepfp}"
+        val data = hashMapOf(
+            "name" to name.ifBlank { email.substringBefore("@") },
+            "email" to email.trim(),
+            "phone" to "",
+            "isBiometricsEnabled" to false,
+            "streakDays" to 0,
+            "pfpUri" to defaultPfp
+        )
+        db.collection("users").document(uid).set(data).await()
+        currentUserEmailFlow.value = email.trim()
+        currentUserUidFlow.value = uid
     }
 
     suspend fun loginUser(email: String, password: String): Boolean {
         return try {
-            auth.signInWithEmailAndPassword(email.trim(), password).await()
-            currentUserEmailFlow.value = auth.currentUser?.email ?: email.trim()
+            val result = auth.signInWithEmailAndPassword(email.trim(), password).await()
+            currentUserEmailFlow.value = result.user?.email ?: email.trim()
+            currentUserUidFlow.value = result.user?.uid
+            syncAllFromCloud()
             true
         } catch (e: Exception) {
             false
@@ -339,11 +305,41 @@ class AppRepository(private val database: AppDatabase) {
         }
     }
 
-    private fun parseColor(colorHex: String?): Color {
-        if (colorHex.isNullOrBlank()) return Color(0xFFC87A4B)
+    private fun ClothingItem.toEntity(email: String, id: Int) = ClothingEntity(
+        id = id,
+        userEmail = email,
+        title = title,
+        category = ClothingCategories.canonical(category),
+        brand = brand,
+        size = size,
+        tags = tags,
+        dotColorHex = String.format("#%08X", dotColor.toArgb()),
+        totalUses = totalUses,
+        avgUsesPerMonth = avgUsesPerMonth,
+        purchaseLink = purchaseLink,
+        imageUri = imageUri
+    )
+
+    private fun OutfitItem.toEntity(email: String, id: String) = OutfitEntity(
+        id = id,
+        userEmail = email,
+        title = title,
+        category = ClothingCategories.canonical(category),
+        itemsCountText = itemsCountText,
+        tags = tags,
+        dotColorHex = String.format("#%08X", dotColor.toArgb()),
+        isFavorite = isFavorite,
+        isMine = isMine,
+        isPublic = isPublic,
+        author = author,
+        purchaseLink = purchaseLink,
+        imageUri = imageUri,
+        clothingItemIds = clothingItemIds
+    )
+
+    private fun parseColor(colorHex: String): Color {
         return try {
-            val colorInt = android.graphics.Color.parseColor(colorHex)
-            Color(colorInt)
+            Color(android.graphics.Color.parseColor(colorHex))
         } catch (e: Exception) {
             Color(0xFFC87A4B)
         }
