@@ -62,7 +62,7 @@ class ClothViewModel(private val repository: AppRepository) : ViewModel () {
     }
 
     fun clearForm(){
-        uiState= ClothingUiState(clothingItems = uiState.clothingItems)
+        uiState = ClothingUiState(clothingItems = uiState.clothingItems, pasoActual = 1)
     }
     fun onClothNameChange(newName: String) {
         uiState = uiState.copy(clothName = newName)
@@ -154,6 +154,7 @@ class ClothViewModel(private val repository: AppRepository) : ViewModel () {
             try {
                 repository.saveClothing(nuevaPrenda)
                 Log.d("REGISTRO_PRENDA", "Prenda guardada con exito en Room con usuario actual")
+                clearForm()
                 onSuccess()
             } catch (e: Exception) {
                 Log.e("REGISTRO_PRENDA", "Error al guardar en Room: ${e.message}", e)

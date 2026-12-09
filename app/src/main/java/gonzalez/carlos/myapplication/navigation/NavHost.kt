@@ -183,6 +183,7 @@ fun AppNavigation(
             RegistrarPrendaFlujoScreen(
                 viewModel = clothViewModel,
                 onCancelarOFinalizar = {
+                    clothViewModel.clearForm()
                     navController.navigate(ArmarioRoute) {
                         popUpTo<ArmarioRoute> { inclusive = false }
                         launchSingleTop = true
