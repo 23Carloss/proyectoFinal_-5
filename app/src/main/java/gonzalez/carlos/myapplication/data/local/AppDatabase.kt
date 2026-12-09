@@ -5,18 +5,15 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
-import androidx.room.migration.Migration
-import androidx.sqlite.db.SupportSQLiteDatabase
 import gonzalez.carlos.myapplication.data.local.dao.ClothingDao
 import gonzalez.carlos.myapplication.data.local.dao.OutfitDao
 import gonzalez.carlos.myapplication.data.local.dao.DailyOutfitDao
 import gonzalez.carlos.myapplication.data.local.entity.ClothingEntity
 import gonzalez.carlos.myapplication.data.local.entity.OutfitEntity
-import gonzalez.carlos.myapplication.data.local.entity.UserEntity
 import gonzalez.carlos.myapplication.data.local.entity.DailyOutfitEntity
 
 @Database(
-    entities = [ClothingEntity::class, OutfitEntity::class, UserEntity::class, DailyOutfitEntity::class],
+    entities = [ClothingEntity::class, OutfitEntity::class, DailyOutfitEntity::class],
     version = 8,
     exportSchema = false
 )
