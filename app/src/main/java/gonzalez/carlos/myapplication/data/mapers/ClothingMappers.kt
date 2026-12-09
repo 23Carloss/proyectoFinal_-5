@@ -5,7 +5,7 @@ import gonzalez.carlos.myapplication.data.local.entity.ClothingEntity
 
 class ClothingMappers {
     fun ClothDTO.toEntity(): ClothingEntity = ClothingEntity(
-        id = id.takeIf { it != 0 } ?: documentId.toIntOrNull() ?: 0,
+        id = documentId,
         userEmail = userEmail.ifBlank { "current_user" },
         title = title,
         category = category,
@@ -16,12 +16,14 @@ class ClothingMappers {
         totalUses = totalUses,
         dotColorHex = dotColorHex,
         avgUsesPerMonth = avgUsesPerMonth,
-        imageUri = imageUri
+        imageUri = imageUri,
+        isEstampado = isEstampado,
+        temporada = temporada,
+        formalidad = formalidad
     )
 
     fun ClothingEntity.toDto(): ClothDTO = ClothDTO(
-        documentId = id.toString(),
-        id = id,
+        documentId = id,
         userEmail = userEmail,
         title = title,
         category = category,
@@ -32,6 +34,9 @@ class ClothingMappers {
         totalUses = totalUses,
         dotColorHex = dotColorHex?:"",
         avgUsesPerMonth = avgUsesPerMonth?:"",
-        imageUri = imageUri?:""
+        imageUri = imageUri?:"",
+        isEstampado = isEstampado,
+        temporada = temporada,
+        formalidad = formalidad
     )
 }

@@ -192,6 +192,8 @@ fun RegistrarPrendaScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
+            state.error?.let { Text(it, color = androidx.compose.material3.MaterialTheme.colorScheme.error) }
+
             BotonesNavegacion(
                 onAtrasClick = onAtrasClick,
                 onContinuarClick = onContinuarClick

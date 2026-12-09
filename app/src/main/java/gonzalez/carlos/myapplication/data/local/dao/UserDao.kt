@@ -7,17 +7,14 @@ import androidx.room.Query
 import gonzalez.carlos.myapplication.data.local.entity.UserEntity
 import kotlinx.coroutines.flow.Flow
 
-//@Dao
-//interface UserDao {
-//    @Query("SELECT * FROM user_profile WHERE id = 'current_user' LIMIT 1")
-//    fun getUser(): Flow<UserEntity?>
-//
-//    @Query("SELECT * FROM user_profile WHERE id = 'current_user' LIMIT 1")
-//    suspend fun getCurrentUser(): UserEntity?
-//
-//    @Query("SELECT * FROM user_profile WHERE email = :email LIMIT 1")
-//    suspend fun getUserByEmail(email: String): UserEntity?
-//
-//    @Insert(onConflict = OnConflictStrategy.REPLACE)
-//    suspend fun insertOrUpdateUser(user: UserEntity): Long
-//}
+@Dao
+interface UserDao {
+    @Query("SELECT * FROM user_profile WHERE id = :uid LIMIT 1")
+    fun observe(uid: String): Flow<UserEntity?>
+
+    @Query("SELECT * FROM user_profile WHERE id = :uid LIMIT 1")
+    suspend fun get(uid: String): UserEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(user: UserEntity)
+}

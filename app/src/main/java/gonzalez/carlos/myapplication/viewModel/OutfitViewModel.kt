@@ -12,14 +12,14 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import gonzalez.carlos.myapplication.data.OutfitItem
 import gonzalez.carlos.myapplication.data.OutfitState
-import gonzalez.carlos.myapplication.data.local.AppDatabase
 import gonzalez.carlos.myapplication.data.repository.AppRepository
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 class OutfitViewModel(private val repository: AppRepository) : ViewModel() {
 
-    var uiState by mutableStateOf(OutfitState())
+    var uiState by mutableStateOf(OutfitState(isLoading = true))
         private set
 
     var dailyOutfitRegistered by mutableStateOf(false)
@@ -32,7 +32,7 @@ class OutfitViewModel(private val repository: AppRepository) : ViewModel() {
     private fun observableOutfits() {
         viewModelScope.launch {
             repository.allOutfits.collectLatest { outfits ->
-                uiState = uiState.copy(outfits = outfits, outfitItems = outfits)
+                uiState = uiState.copy(outfits = outfits, outfitItems = outfits, isLoading = false)
             }
         }
     }
@@ -67,10 +67,26 @@ class OutfitViewModel(private val repository: AppRepository) : ViewModel() {
         }
     }
 
-    fun toggleFavorite(outfit: OutfitItem) {
+    fun saveOutfitFromForm(outfit: OutfitItem, onSuccess: () -> Unit) {
+        if (uiState.isSavingForm) return
+        uiState = uiState.copy(isSavingForm = true, formError = null)
         viewModelScope.launch {
-            repository.saveOutfit(outfit.copy(isFavorite = !outfit.isFavorite))
+            try {
+                repository.saveOutfit(outfit)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                uiState = uiState.copy(formError = e.message ?: "No se pudo guardar el outfit.")
+                return@launch
+            } finally {
+                uiState = uiState.copy(isSavingForm = false)
+            }
+            onSuccess()
         }
+    }
+
+    fun clearFormError() {
+        uiState = uiState.copy(formError = null)
     }
 
     fun selectOutfit(outfit: OutfitItem) {
@@ -79,16 +95,6 @@ class OutfitViewModel(private val repository: AppRepository) : ViewModel() {
 
     fun getOutfitById(id: String): OutfitItem? {
         return uiState.outfits.find { it.id == id } ?: uiState.outfitItems.find { it.id == id }
-    }
-
-    fun getOutfit(id: String): OutfitItem {
-        return getOutfitById(id) ?: uiState.outfits.firstOrNull() ?: uiState.outfitItems.firstOrNull() ?: OutfitItem(
-            id = id,
-            title = "Outfit",
-            category = "General",
-            itemsCountText = "0 prendas",
-            tags = emptyList()
-        )
     }
 
     fun setSelectedClothingsIds(ids: List<String>) {
@@ -117,8 +123,7 @@ class OutfitViewModel(private val repository: AppRepository) : ViewModel() {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val application = (this[APPLICATION_KEY] as Application)
-                val database = AppDatabase.getDatabase(application)
-                val repository = AppRepository(database)
+                val repository = AppRepository.getInstance(application)
                 OutfitViewModel(repository = repository)
             }
         }

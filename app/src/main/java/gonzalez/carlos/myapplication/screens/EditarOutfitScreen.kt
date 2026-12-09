@@ -1,5 +1,6 @@
 package gonzalez.carlos.myapplication.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,10 +18,12 @@ import androidx.compose.material.icons.outlined.Checkroom
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -28,6 +31,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import gonzalez.carlos.myapplication.component.FotoPrenda
+import gonzalez.carlos.myapplication.component.clothingColorOptions
 import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.ClothingCategories
 import gonzalez.carlos.myapplication.data.OutfitItem
@@ -40,26 +44,31 @@ fun EditarOutfitScreen(
     outfit: OutfitItem = OutfitItem("", "", "", "", emptyList(), Color.Gray),
     availableItems: List<ClothingItem> = emptyList(),
     onBackClick: () -> Unit = {},
-    onSaveSuccess: (OutfitItem) -> Unit = {},
+    onSave: (OutfitItem) -> Unit = {},
     selectedNavTab: Int = 1,
-    onNavTabSelected: (Int) -> Unit = {}
+    onNavTabSelected: (Int) -> Unit = {},
+    isSaving: Boolean = false,
+    saveError: String? = null
 ) {
-    var outfitName by remember(outfit) { mutableStateOf(outfit.title) }
-    var outfitImageUri by remember(outfit) { mutableStateOf<String?>(outfit.imageUri) }
-    var purchaseLink by remember(outfit) { mutableStateOf(outfit.purchaseLink ?: "") }
-    var category by remember(outfit, availableItems) {
+    BackHandler(enabled = isSaving) {}
+    var outfitName by rememberSaveable(outfit.id) { mutableStateOf(outfit.title) }
+    var outfitImageUri by rememberSaveable(outfit.id) { mutableStateOf<String?>(outfit.imageUri) }
+    var purchaseLink by rememberSaveable(outfit.id) { mutableStateOf(outfit.purchaseLink ?: "") }
+    var category by rememberSaveable(outfit.id) {
         mutableStateOf(
-            ClothingCategories.canonical(outfit.category).takeIf { it in ClothingCategories.all }
+            ClothingCategories.canonical(outfit.category).takeIf { it.isNotBlank() }
                 ?: availableItems.firstOrNull { it.id in outfit.clothingItemIds }?.category?.let(ClothingCategories::canonical)
                 ?: ClothingCategories.all.first()
         )
     }
-    var outfitColor by remember(outfit) { mutableStateOf("Camel") }
-    var tagsInput by remember(outfit) { mutableStateOf(outfit.tags.joinToString(", ")) }
-    var isPrivate by remember(outfit) { mutableStateOf(!outfit.isPublic) }
-    var saveToFavorites by remember(outfit) { mutableStateOf(outfit.isFavorite) }
+    var outfitColor by rememberSaveable(outfit.id) { mutableStateOf(clothingColorOptions.entries.firstOrNull {
+        it.value.toArgb() == outfit.dotColor.toArgb()
+    }?.key.orEmpty()) }
+    var tagsInput by rememberSaveable(outfit.id) { mutableStateOf(outfit.tags.joinToString(", ")) }
+    var isPrivate by rememberSaveable(outfit.id) { mutableStateOf(!outfit.isPublic) }
+    var saveToFavorites by rememberSaveable(outfit.id) { mutableStateOf(outfit.isFavorite) }
 
-    var selectedItemIds by remember(outfit, availableItems) { mutableStateOf(outfit.clothingItemIds.toSet()) }
+    var selectedItemIds by rememberSaveable(outfit.id) { mutableStateOf(ArrayList(outfit.clothingItemIds)) }
     var outfitNameError by remember { mutableStateOf<String?>(null) }
 
     var expandedCategoryMenu by remember { mutableStateOf(false) }
@@ -74,41 +83,21 @@ fun EditarOutfitScreen(
                 .map { it.trim() }
                 .filter { it.isNotBlank() }
 
-            val outfitColorHex = when (outfitColor) {
-                "Camel" -> Color(0xFFC19A6B)
-                "Negro" -> Color(0xFF212121)
-                "Blanco" -> Color(0xFFFFFFFF)
-                "Beige" -> Color(0xFFF5F5DC)
-                "Gris" -> Color(0xFF757575)
-                "Azul" -> Color(0xFF1976D2)
-                "Azul Marino" -> Color(0xFF0D47A1)
-                "Rojo" -> Color(0xFFD32F2F)
-                "Vino" -> Color(0xFF880E4F)
-                "Verde" -> Color(0xFF388E3C)
-                "Verde Olivo" -> Color(0xFF558B2F)
-                "Rosa" -> Color(0xFFE91E63)
-                "Morado" -> Color(0xFF7B1FA2)
-                "Amarillo" -> Color(0xFFFBC02D)
-                "Naranja" -> Color(0xFFF57C00)
-                "Marrón" -> Color(0xFF5D4037)
-                "Mostaza" -> Color(0xFFE65100)
-                "Turquesa" -> Color(0xFF00ACC1)
-                else -> Color(0xFFC87A4B)
-            }
+            val selectedColor = clothingColorOptions[outfitColor] ?: outfit.dotColor
 
             val updatedOutfit = outfit.copy(
-                title = outfitName,
+                title = outfitName.trim(),
                 category = category,
                 itemsCountText = "${selectedItemIds.size} prendas",
-                tags = if (parsedTags.isNotEmpty()) parsedTags else outfit.tags,
-                dotColor = outfitColorHex,
+                tags = parsedTags,
+                dotColor = selectedColor,
                 isFavorite = saveToFavorites,
                 isPublic = !isPrivate,
-                purchaseLink = purchaseLink.ifBlank { null },
+                purchaseLink = purchaseLink.trim().ifBlank { null },
                 imageUri = outfitImageUri,
                 clothingItemIds = selectedItemIds.toList()
             )
-            onSaveSuccess(updatedOutfit)
+            onSave(updatedOutfit)
         }
     }
 
@@ -128,6 +117,7 @@ fun EditarOutfitScreen(
             ) {
                 IconButton(
                     onClick = onBackClick,
+                    enabled = !isSaving,
                     modifier = Modifier.size(36.dp)
                 ) {
                     Icon(
@@ -339,12 +329,12 @@ fun EditarOutfitScreen(
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable {
-                                    selectedItemIds = if (isSelected) {
+                                .clickable(enabled = !isSaving) {
+                                    selectedItemIds = ArrayList(if (isSelected) {
                                         selectedItemIds - item.id
                                     } else {
                                         selectedItemIds + item.id
-                                    }
+                                    })
                                 },
                             shape = RoundedCornerShape(14.dp),
                             color = FieldBackground,
@@ -674,12 +664,14 @@ fun EditarOutfitScreen(
 
                 Spacer(modifier = Modifier.height(28.dp))
 
+                saveError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Button(
                         onClick = { validateAndSave() },
+                        enabled = !isSaving,
                         modifier = Modifier
                             .weight(1f)
                             .height(50.dp),
@@ -691,7 +683,7 @@ fun EditarOutfitScreen(
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
                     ) {
                         Text(
-                            text = "Guardar Cambios",
+                            text = if (isSaving) "Guardando…" else "Guardar Cambios",
                             fontFamily = PlusJakartaSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
@@ -701,6 +693,7 @@ fun EditarOutfitScreen(
 
                     OutlinedButton(
                         onClick = onBackClick,
+                    enabled = !isSaving,
                         modifier = Modifier
                             .weight(1f)
                             .height(50.dp),

@@ -1,12 +1,15 @@
 package gonzalez.carlos.myapplication.data.dtos
 
 import com.google.firebase.firestore.DocumentId
+import com.google.firebase.firestore.PropertyName
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class ClothDTO (
     @DocumentId
     val documentId: String = "",
-    val id: Int = 0,
     val userEmail: String = "",
+    val ownerUid: String = "",
     val title: String = "",
     val category: String = "",
     val brand: String = "",
@@ -16,5 +19,8 @@ data class ClothDTO (
     val totalUses: Int = 0,
     val dotColorHex: String = "",
     val avgUsesPerMonth: String = "",
-    val imageUri: String = ""
+    val imageUri: String = "",
+    @get:PropertyName("isEstampado") val isEstampado: Boolean = false,
+    val temporada: String = "",
+    val formalidad: String = ""
 )

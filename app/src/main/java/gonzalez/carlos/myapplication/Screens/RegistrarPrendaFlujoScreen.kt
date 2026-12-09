@@ -11,8 +11,10 @@ fun RegistrarPrendaFlujoScreen(viewModel: ClothViewModel,
     val state = viewModel.uiState
 
     //este es para manejar el boton de atras de android
-    BackHandler(enabled = state.pasoActual > 1) {
-        viewModel.pasoAnterior()
+    BackHandler {
+        if (!state.isSaving) {
+            if (state.pasoActual > 1) viewModel.pasoAnterior() else onCancelarOFinalizar()
+        }
     }
 
     when (state.pasoActual) {

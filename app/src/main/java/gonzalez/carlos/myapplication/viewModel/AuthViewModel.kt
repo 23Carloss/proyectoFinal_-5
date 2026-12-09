@@ -11,13 +11,20 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import gonzalez.carlos.myapplication.data.AuthState
-import gonzalez.carlos.myapplication.data.local.AppDatabase
 import gonzalez.carlos.myapplication.data.repository.AppRepository
 import kotlinx.coroutines.launch
 
 class AuthViewModel(private val repository: AppRepository): ViewModel() {
     var uiState by mutableStateOf(AuthState())
         private set
+
+    init {
+        if (repository.hasAuthenticatedUser()) {
+            uiState = uiState.copy(loginSuccess = true)
+        }
+    }
+
+    fun hasAuthenticatedUser(): Boolean = repository.hasAuthenticatedUser()
 
     fun login(email:String, passw:String){
         viewModelScope.launch { uiState=uiState.copy(isLoading = true, loginError = null)
@@ -58,8 +65,7 @@ class AuthViewModel(private val repository: AppRepository): ViewModel() {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val application = (this[APPLICATION_KEY] as Application)
-                val database = AppDatabase.getDatabase(application)
-                val repository = AppRepository(database)
+                val repository = AppRepository.getInstance(application)
                 AuthViewModel(repository = repository)
             }
         }

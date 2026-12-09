@@ -62,6 +62,7 @@ dependencies {
     implementation("androidx.room:room-runtime:$roomVersion")
     implementation("androidx.room:room-ktx:$roomVersion")
     add("ksp", "androidx.room:room-compiler:$roomVersion")
+    implementation("androidx.work:work-runtime-ktx:2.12.0")
 
     // Firebase dependencies
     implementation(platform(libs.firebase.bom))

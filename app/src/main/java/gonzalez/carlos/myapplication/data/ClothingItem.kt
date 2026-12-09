@@ -13,5 +13,8 @@ data class ClothingItem(
     val totalUses: Int,
     val avgUsesPerMonth: String,
     val purchaseLink: String? = null,
-    val imageUri: String? = null
+    val imageUri: String? = null,
+    val isEstampado: Boolean = false,
+    val temporada: String = "",
+    val formalidad: String = ""
 )

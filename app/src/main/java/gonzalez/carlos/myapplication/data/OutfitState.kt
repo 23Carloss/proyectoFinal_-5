@@ -7,5 +7,7 @@ data class OutfitState(
     val selectedClothingsIds:List<String> =emptyList(),
     val isLoading: Boolean=false,
     val saveSuccess: Boolean=false,
-    val error: String?=null
+    val error: String?=null,
+    val isSavingForm: Boolean = false,
+    val formError: String? = null
 )

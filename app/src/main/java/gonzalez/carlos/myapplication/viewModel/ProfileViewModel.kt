@@ -12,7 +12,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import gonzalez.carlos.myapplication.data.ProfileState
 import gonzalez.carlos.myapplication.data.UserProfile
-import gonzalez.carlos.myapplication.data.local.AppDatabase
 import gonzalez.carlos.myapplication.data.repository.AppRepository
 import kotlinx.coroutines.launch
 
@@ -46,12 +45,15 @@ class ProfileViewModel(private val repository: AppRepository): ViewModel() {
             }
         }
     }
+
+    fun logout() {
+        repository.logout()
+    }
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val application = (this[APPLICATION_KEY] as Application)
-                val database = AppDatabase.getDatabase(application)
-                val repository = AppRepository(database)
+                val repository = AppRepository.getInstance(application)
                 ProfileViewModel(repository = repository)
             }
         }

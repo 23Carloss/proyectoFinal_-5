@@ -1,5 +1,6 @@
 package gonzalez.carlos.myapplication.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -27,7 +29,9 @@ import gonzalez.carlos.myapplication.data.ClothingCategories
 import gonzalez.carlos.myapplication.component.FotoPrenda
 import gonzalez.carlos.myapplication.ui.theme.*
 import gonzalez.carlos.myapplication.ui.utilities.ClothingUiState
-import gonzalez.carlos.myapplication.viewModel.ClothViewModel
+import gonzalez.carlos.myapplication.component.GrupoOpcionesPrenda
+import gonzalez.carlos.myapplication.component.SelectorColores
+import gonzalez.carlos.myapplication.component.clothingColorOptions
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -35,27 +39,32 @@ fun EditarPrendaScreen(
     modifier: Modifier = Modifier,
     item: ClothingItem = ClothingItem("", "", "", "", "", emptyList(), Color.Gray, 0, "0"),
     onBackClick: () -> Unit = {},
-    onSaveSuccess: () -> Unit = {},
+    onSave: (ClothingItem) -> Unit = {},
     selectedNavTab: Int = 0,
     onNavTabSelected: (Int) -> Unit = {},
-    viewModel: ClothViewModel? = null,
-
-    ) {
-    LaunchedEffect(item.id) {
-        viewModel?.SetClothForEditing(item)
+    isSaving: Boolean = false,
+    saveError: String? = null
+) {
+    BackHandler(enabled = isSaving) {}
+    var state by remember(item.id) {
+        mutableStateOf(
+            ClothingUiState(
+                clothName = item.title,
+                category = item.category,
+                brand = item.brand,
+                size = item.size,
+                color = clothingColorOptions.entries.firstOrNull {
+                    it.value.toArgb() == item.dotColor.toArgb()
+                }?.key.orEmpty(),
+                purchaseLink = item.purchaseLink.orEmpty(),
+                imageUri = item.imageUri,
+                isEstampado = item.isEstampado,
+                temporada = item.temporada,
+                formalidad = item.formalidad
+            )
+        )
     }
-
-    val state = viewModel?.uiState ?: ClothingUiState(
-        clothName = item.title,
-        category = item.category,
-        brand = item.brand,
-        size = item.size,
-        tags = item.tags,
-        purchaseLink = item.purchaseLink.orEmpty(),
-        imageUri = item.imageUri
-    )
     var tagsInput by remember(item.id) { mutableStateOf(item.tags.joinToString(", ")) }
-
     var titleError by remember { mutableStateOf<String?>(null) }
     var categoryError by remember { mutableStateOf<String?>(null) }
 
@@ -80,15 +89,23 @@ fun EditarPrendaScreen(
         }
 
         if (isValid) {
-
-            if (viewModel != null) {
-                viewModel.EditCloth(item, onSaveSuccess)
-            } else {
-                onSaveSuccess()
-            }
+            onSave(
+                item.copy(
+                    title = state.clothName.trim(),
+                    category = ClothingCategories.canonical(state.category),
+                    brand = state.brand.trim(),
+                    size = state.size.trim(),
+                    tags = tagsInput.split(",").map(String::trim).filter(String::isNotEmpty).distinct(),
+                    dotColor = clothingColorOptions[state.color] ?: item.dotColor,
+                    purchaseLink = state.purchaseLink.trim().ifBlank { null },
+                    imageUri = state.imageUri,
+                    isEstampado = state.isEstampado,
+                    temporada = state.temporada,
+                    formalidad = state.formalidad
+                )
+            )
         }
     }
-
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -105,6 +122,7 @@ fun EditarPrendaScreen(
             ) {
                 IconButton(
                     onClick = onBackClick,
+                    enabled = !isSaving,
                     modifier = Modifier.size(36.dp)
                 ) {
                     Icon(
@@ -152,7 +170,7 @@ fun EditarPrendaScreen(
                 FotoPrenda(
                     imageUri = state.imageUri,
                     onImageSelected = { selected ->
-                        viewModel?.actualizarEstado(state.copy(imageUri = selected))
+                        state = state.copy(imageUri = selected)
                     }
                 )
 
@@ -163,7 +181,7 @@ fun EditarPrendaScreen(
                     label = "Nombre de la prenda",
                     value = state.clothName,
                     onValueChange = {
-                        viewModel?.onClothNameChange(it)
+                        state = state.copy(clothName = it)
                         if (titleError != null) titleError = null
                     },
                     errorMessage = titleError
@@ -232,7 +250,7 @@ fun EditarPrendaScreen(
                                         )
                                     },
                                     onClick = {
-                                        viewModel?.onCategoryChange(option)
+                                        state = state.copy(category = option)
                                         expandedCategoryMenu = false
                                         if (categoryError != null) categoryError = null
                                     },
@@ -256,11 +274,34 @@ fun EditarPrendaScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
+                SelectorColores(state.color) { state = state.copy(color = it) }
+                Spacer(modifier = Modifier.height(14.dp))
+                GrupoOpcionesPrenda(
+                    titulo = "¿Es estampada?",
+                    opciones = listOf("No", "Sí"),
+                    seleccionadas = listOf(if (state.isEstampado) "Sí" else "No"),
+                    onOpcionSeleccionada = { state = state.copy(isEstampado = it == "Sí") }
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+                GrupoOpcionesPrenda(
+                    titulo = "Temporada",
+                    opciones = listOf("Primavera", "Verano", "Otoño", "Invierno"),
+                    seleccionadas = listOf(state.temporada),
+                    onOpcionSeleccionada = { state = state.copy(temporada = it.takeUnless { it == state.temporada }.orEmpty()) }
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+                GrupoOpcionesPrenda(
+                    titulo = "Formalidad",
+                    opciones = listOf("Casual", "Formal", "Deportivo"),
+                    seleccionadas = listOf(state.formalidad),
+                    onOpcionSeleccionada = { state = state.copy(formalidad = it.takeUnless { it == state.formalidad }.orEmpty()) }
+                )
+                Spacer(modifier = Modifier.height(14.dp))
                 // Marca
                 CustomTextField(
                     label = "Marca",
                     value = state.brand,
-                    onValueChange = { viewModel?.onMarcaChange(it) }
+                    onValueChange = { state = state.copy(brand = it) }
                 )
 
                 Spacer(modifier = Modifier.height(14.dp))
@@ -269,7 +310,7 @@ fun EditarPrendaScreen(
                 CustomTextField(
                     label = "Talla",
                     value = state.size,
-                    onValueChange = { viewModel?.onSizeChange(it) }
+                    onValueChange = { state = state.copy(size = it) }
                 )
 
                 Spacer(modifier = Modifier.height(14.dp))
@@ -280,29 +321,27 @@ fun EditarPrendaScreen(
                     value = tagsInput,
                     onValueChange = {
                         tagsInput = it
-                        viewModel?.onTagsSelectedChange(
-                            it.split(",").map { tag -> tag.trim() }.filter { tag -> tag.isNotEmpty() }
-                        )
                     }
                 )
 
                 CustomTextField(
                     label = "Enlace de compra (Opcional)",
                     value = state.purchaseLink,
-                    onValueChange = { viewModel?.onPurchaseLinkChange(it) },
+                    onValueChange = { state = state.copy(purchaseLink = it) },
                     placeholder = "https://www.tienda.com/producto",
                     keyboardType = KeyboardType.Uri
                 )
 
                 Spacer(modifier = Modifier.height(28.dp))
 
-                // Botones Guardar y Cancelar
+                saveError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Button(
                         onClick = { validateAndSave() },
+                        enabled = !isSaving,
                         modifier = Modifier
                             .weight(1f)
                             .height(50.dp),
@@ -314,7 +353,7 @@ fun EditarPrendaScreen(
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
                     ) {
                         Text(
-                            text = "Guardar Cambios",
+                            text = if (isSaving) "Guardando…" else "Guardar Cambios",
                             fontFamily = PlusJakartaSansFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
@@ -324,6 +363,7 @@ fun EditarPrendaScreen(
 
                     OutlinedButton(
                         onClick = onBackClick,
+                    enabled = !isSaving,
                         modifier = Modifier
                             .weight(1f)
                             .height(50.dp),

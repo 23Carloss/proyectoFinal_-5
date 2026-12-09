@@ -38,18 +38,32 @@ import gonzalez.carlos.myapplication.ui.theme.LightBrownBorder
 import gonzalez.carlos.myapplication.ui.theme.MediumBrown
 import gonzalez.carlos.myapplication.ui.theme.PlusJakartaSansFontFamily
 
+internal val clothingColorOptions = linkedMapOf(
+    "Camel" to Color(0xFFC19A6B),
+    "Negro" to Color(0xFF212121),
+    "Blanco" to Color(0xFFFFFFFF),
+    "Beige" to Color(0xFFF5F5DC),
+    "Gris" to Color(0xFF757575),
+    "Azul" to Color(0xFF1976D2),
+    "Azul Marino" to Color(0xFF0D47A1),
+    "Rojo" to Color(0xFFD32F2F),
+    "Vino" to Color(0xFF880E4F),
+    "Verde" to Color(0xFF388E3C),
+    "Verde Olivo" to Color(0xFF558B2F),
+    "Rosa" to Color(0xFFE91E63),
+    "Morado" to Color(0xFF7B1FA2),
+    "Amarillo" to Color(0xFFFBC02D),
+    "Naranja" to Color(0xFFF57C00),
+    "Marrón" to Color(0xFF5D4037),
+    "Mostaza" to Color(0xFFE65100),
+    "Turquesa" to Color(0xFF00ACC1)
+)
+
 @Composable
 fun SelectorColores(
     colorSeleccionado: String = "Camel",
     onColorSeleccionado: (String) -> Unit = {}
 ) {
-    val colores = listOf(
-        "Camel", "Negro", "Blanco", "Beige", "Gris",
-        "Azul", "Azul Marino", "Rojo", "Vino", "Verde",
-        "Verde Olivo", "Rosa", "Morado", "Amarillo",
-        "Naranja", "Marrón", "Mostaza", "Turquesa"
-    )
-
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = "Color principal",
@@ -67,30 +81,8 @@ fun SelectorColores(
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            colores.forEach { color ->
+            clothingColorOptions.forEach { (color, colorPrenda) ->
                 val isSelected = colorSeleccionado.equals(color, ignoreCase = true)
-
-                val colorPrenda = when (color) {
-                    "Camel" -> Color(0xFFC19A6B)
-                    "Negro" -> Color(0xFF212121)
-                    "Blanco" -> Color(0xFFFFFFFF)
-                    "Beige" -> Color(0xFFF5F5DC)
-                    "Gris" -> Color(0xFF757575)
-                    "Azul" -> Color(0xFF1976D2)
-                    "Azul Marino" -> Color(0xFF0D47A1)
-                    "Rojo" -> Color(0xFFD32F2F)
-                    "Vino" -> Color(0xFF880E4F)
-                    "Verde" -> Color(0xFF388E3C)
-                    "Verde Olivo" -> Color(0xFF558B2F)
-                    "Rosa" -> Color(0xFFE91E63)
-                    "Morado" -> Color(0xFF7B1FA2)
-                    "Amarillo" -> Color(0xFFFBC02D)
-                    "Naranja" -> Color(0xFFF57C00)
-                    "Marrón" -> Color(0xFF5D4037)
-                    "Mostaza" -> Color(0xFFE65100)
-                    "Turquesa" -> Color(0xFF00ACC1)
-                    else -> MediumBrown
-                }
 
                 val isLightColor = color in listOf("Blanco", "Beige", "Camel", "Amarillo")
                 val iconCheckTint = if (isLightColor) DarkBrown else Color.White

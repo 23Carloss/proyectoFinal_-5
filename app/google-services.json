@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "114198404134",
-    "project_id": "cloudcloset-7bc98",
-    "storage_bucket": "cloudcloset-7bc98.firebasestorage.app"
+    "project_number": "737455629645",
+    "project_id": "examen1manjarrezluis-18b15f2d",
+    "storage_bucket": "examen1manjarrezluis-18b15f2d.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:114198404134:android:a53b904ca323f2414cdae7",
+        "mobilesdk_app_id": "1:737455629645:android:7169085b2e6ac4a979c304",
         "android_client_info": {
           "package_name": "gonzalez.carlos.myapplication"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyAeb8dQVTE9mH4OOvnO45nOG50hJlObvB0"
+          "current_key": "AIzaSyDkU7agHdrddM4nn88MZbZ3lLyStdVIz_w"
         }
       ],
       "services": {

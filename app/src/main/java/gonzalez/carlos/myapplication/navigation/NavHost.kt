@@ -1,9 +1,15 @@
 package gonzalez.carlos.myapplication.navigation
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -11,8 +17,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import androidx.compose.ui.graphics.Color
-import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.UserProfile
 import gonzalez.carlos.myapplication.screens.*
 import gonzalez.carlos.myapplication.viewModel.AuthViewModel
@@ -20,6 +24,18 @@ import gonzalez.carlos.myapplication.viewModel.ClothViewModel
 import gonzalez.carlos.myapplication.viewModel.OutfitViewModel
 import gonzalez.carlos.myapplication.viewModel.ProfileViewModel
 import kotlin.collections.emptyList
+
+@Composable
+private fun ClosetItemUnavailable(isLoading: Boolean, message: String, onBack: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(if (isLoading) "Cargando…" else message)
+        TextButton(onClick = onBack) { Text("Regresar") }
+    }
+}
 
 @Composable
 fun AppNavigation(
@@ -62,7 +78,8 @@ fun AppNavigation(
     ) {
         composable<LoginRoute> {
             LoginScreen(
-                isBiometricEnabled = profileState.userProfile?.isBiometricsEnabled == true,
+                isBiometricEnabled = authViewModel.hasAuthenticatedUser() &&
+                    profileState.userProfile?.isBiometricsEnabled == true,
                 onNavigateToRegister = {
                     navController.navigate(RegisterRoute)
                 },
@@ -73,8 +90,10 @@ fun AppNavigation(
                     authViewModel.login(email, password)
                 },
                 onBiometricSuccess = {
-                    navController.navigate(InicioRoute) {
-                        popUpTo<LoginRoute> { inclusive = true }
+                    if (authViewModel.hasAuthenticatedUser()) {
+                        navController.navigate(InicioRoute) {
+                            popUpTo<LoginRoute> { inclusive = true }
+                        }
                     }
                 },
                 loginError = authState.loginError
@@ -118,8 +137,8 @@ fun AppNavigation(
             LaunchedEffect(authState.registrerSuccess) {
                 if (authState.registrerSuccess) {
                     authViewModel.clearState()
-                    navController.navigate(LoginRoute) {
-                        popUpTo<RegisterRoute> { inclusive = true }
+                    navController.navigate(InicioRoute) {
+                        popUpTo<LoginRoute> { inclusive = true }
                     }
                 }
             }
@@ -133,6 +152,7 @@ fun AppNavigation(
                     navController.navigate(DetallePrendaRoute(item.id))
                 },
                 onAddClick = {
+                    clothViewModel.clearForm()
                     navController.navigate(RegistrarPrendaRoute)
                 },
                 onProfileClick = {
@@ -146,14 +166,19 @@ fun AppNavigation(
         composable<DetallePrendaRoute> { backStackEntry ->
             val detail: DetallePrendaRoute = backStackEntry.toRoute()
             LaunchedEffect(detail.itemId) { clothViewModel.refreshUstats(detail.itemId)}
-            val item = clothViewModel.getClothingById(detail.itemId) ?: activeClothingList.firstOrNull() ?: ClothingItem(
-                id = detail.itemId, title = "Prenda", category = "General", brand = "", size = "", tags = emptyList(), dotColor = Color.Gray, totalUses = 0, avgUsesPerMonth = "0"
-            )
+            val item = clothViewModel.getClothingById(detail.itemId)
+            if (item == null) {
+                ClosetItemUnavailable(clothState.isLoading, "La prenda no está disponible.") { navController.popBackStack() }
+                return@composable
+            }
 
             DetallePrendaScreen(
                 item = item,
                 onBackClick = { navController.popBackStack() },
-                onEditClick = { navController.navigate(EditarPrendaRoute(item.id)) },
+                onEditClick = {
+                    clothViewModel.clearSaveError()
+                    navController.navigate(EditarPrendaRoute(item.id))
+                },
                 onDeleteClick = {
                     clothViewModel.deleteClothing(item)
                     navController.popBackStack()
@@ -165,16 +190,20 @@ fun AppNavigation(
 
         composable<EditarPrendaRoute> { backStackEntry ->
             val detail: EditarPrendaRoute = backStackEntry.toRoute()
-            val item = clothViewModel.getClothPrenda(detail.itemId)
-            //val viewModel: ClothViewModel = viewModel(factory = ClothViewModel.Factory)
+            val item = clothViewModel.getClothingById(detail.itemId)
+            if (item == null) {
+                ClosetItemUnavailable(clothState.isLoading, "La prenda no está disponible.") { navController.popBackStack() }
+                return@composable
+            }
 
             EditarPrendaScreen(
                 item = item,
                 onBackClick = { navController.popBackStack() },
-                onSaveSuccess = { navController.popBackStack() },
+                onSave = { clothViewModel.editClothing(it) { navController.popBackStack() } },
                 selectedNavTab = 0,
                 onNavTabSelected = navigateToTab,
-                viewModel = clothViewModel
+                isSaving = clothState.isSaving,
+                saveError = clothState.error
             )
         }
 
@@ -200,8 +229,13 @@ fun AppNavigation(
                     profileViewModel.saveProfile(it)
                 },
                 onLogoutClick = {
+                    profileViewModel.logout()
+                    navController.clearBackStack(ArmarioRoute)
+                    navController.clearBackStack(OutfitsRoute)
+                    navController.clearBackStack(InicioRoute)
+                    navController.clearBackStack(ProfileRoute)
                     navController.navigate(LoginRoute) {
-                        popUpTo<LoginRoute> { inclusive = true }
+                        popUpTo(navController.graph.id)
                     }
                 },
                 selectedNavTab = 3,
@@ -220,7 +254,7 @@ fun AppNavigation(
                 onOutfitClick = { outfit ->
                     navController.navigate(DetalleOutfitRoute(outfit.id))
                 },
-                onFavoriteChange = { outfitViewModel.toggleFavorite(it)},
+                onFavoriteChange = { outfitViewModel.saveOutfit(it) },
                 onSeeAllClothesClick = {
                     navigateToTab(0)
                 },
@@ -246,8 +280,12 @@ fun AppNavigation(
                 onOutfitClick = { outfit ->
                     navController.navigate(DetalleOutfitRoute(outfit.id))
                 },
-                onFavoriteChange = { outfitViewModel.toggleFavorite(it)},
-                onAddClick = { navController.navigate(CrearOutfitRoute) },
+                onFavoriteChange = { outfitViewModel.saveOutfit(it) },
+                onAddClick = {
+                    outfitViewModel.setSelectedClothingsIds(emptyList())
+                    outfitViewModel.clearFormError()
+                    navController.navigate(CrearOutfitRoute)
+                },
                 onProfileClick = { navigateToTab(3) },
                 selectedNavTab = 1,
                 onNavTabSelected = navigateToTab
@@ -256,19 +294,20 @@ fun AppNavigation(
 
         composable<DetalleOutfitRoute> { backStackEntry ->
             val detail: DetalleOutfitRoute = backStackEntry.toRoute()
-            // Esto de aqui abajo no va va en los models,ya hice el getOutfitById y el getClothById
-            /*
-            val outfit = outfitViewModel.getOutfitById(detail.outfitId) ?: activeOutfitList.firstOrNull() ?: OutfitItem(
-                id = detail.outfitId, title = "Outfit", category = "General", itemsCountText = "0 prendas", tags = emptyList()
-            )*/
-            // Esto es una posibilidad
-            val outfit=outfitViewModel.getOutfit(detail.outfitId)
+            val outfit = outfitViewModel.getOutfitById(detail.outfitId)
+            if (outfit == null) {
+                ClosetItemUnavailable(outfitState.isLoading, "El outfit no está disponible.") { navController.popBackStack() }
+                return@composable
+            }
 
             DetalleOutfitScreen(
                 outfit = outfit,
                 clothingItems = activeClothingList,
                 onBackClick = { navController.popBackStack() },
-                onEditClick = { navController.navigate(EditarOutfitRoute(outfit.id)) },
+                onEditClick = {
+                    outfitViewModel.clearFormError()
+                    navController.navigate(EditarOutfitRoute(outfit.id))
+                },
                 onFavoriteChange = { outfitViewModel.saveOutfit(it) },
                 onDeleteClick = {
                     outfitViewModel.deleteOutfit(outfit)
@@ -283,16 +322,19 @@ fun AppNavigation(
         composable<EditarOutfitRoute> { backStackEntry ->
             val detail: EditarOutfitRoute = backStackEntry.toRoute()
 
-            val outfit=outfitViewModel.getOutfit(detail.outfitId)
+            val outfit = outfitViewModel.getOutfitById(detail.outfitId)
+            if (outfit == null) {
+                ClosetItemUnavailable(outfitState.isLoading, "El outfit no está disponible.") { navController.popBackStack() }
+                return@composable
+            }
 
             EditarOutfitScreen(
                 outfit = outfit,
                 availableItems = activeClothingList,
                 onBackClick = { navController.popBackStack() },
-                onSaveSuccess = {
-                    outfitViewModel.saveOutfit(it)
-                    navController.popBackStack()
-                },
+                onSave = { outfitViewModel.saveOutfitFromForm(it) { navController.popBackStack() } },
+                isSaving = outfitState.isSavingForm,
+                saveError = outfitState.formError,
                 selectedNavTab = 1,
                 onNavTabSelected = navigateToTab
             )
@@ -301,15 +343,17 @@ fun AppNavigation(
         composable<CrearOutfitRoute> {
             CrearOutfitScreen(
                 availableItems = activeClothingList,
-                selectedIdsFromCloset = outfitState.selectedClothingsIds,
+                selectedItemIds = outfitState.selectedClothingsIds,
+                onSelectionChange = outfitViewModel::setSelectedClothingsIds,
                 onBackClick = { navController.popBackStack() },
-                onSaveSuccess = {
-                    outfitViewModel.saveOutfit(it)
-                    outfitViewModel.setSelectedClothingsIds(
-                        emptyList()
-                    )
-                    navController.popBackStack()
+                onSave = {
+                    outfitViewModel.saveOutfitFromForm(it) {
+                        outfitViewModel.setSelectedClothingsIds(emptyList())
+                        navController.popBackStack()
+                    }
                 },
+                isSaving = outfitState.isSavingForm,
+                saveError = outfitState.formError,
                 onSelectFromClosetClick = { currentIds ->
                     outfitViewModel.setSelectedClothingsIds(currentIds)
                     navController.navigate(SeleccionarPrendaRoute)
@@ -370,7 +414,10 @@ fun AppNavigation(
             )
             LaunchedEffect(outfitViewModel.dailyOutfitRegistered) {
                 if (outfitViewModel.dailyOutfitRegistered){
-                    navController.navigate(InicioRoute)
+                    navController.navigate(InicioRoute) {
+                        popUpTo<InicioRoute> {}
+                        launchSingleTop = true
+                    }
                     outfitViewModel.clearDailyOutfitState()
                 }
             }

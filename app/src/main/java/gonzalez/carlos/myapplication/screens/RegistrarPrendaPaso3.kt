@@ -249,11 +249,14 @@ fun RegistrarPrendaPaso3(
 
             Spacer(modifier = Modifier.height(24.dp))
 
+            state.error?.let { Text(it, color = androidx.compose.material3.MaterialTheme.colorScheme.error) }
+
             BotonesNavegacion(
                 onAtrasClick = onAtrasClick,
                 onContinuarClick = onSaveNewCloth,
                 textoAtras = "Atrás",
-                textoContinuar = "Guardar prenda"
+                textoContinuar = if (state.isSaving) "Guardando…" else "Guardar prenda",
+                continuarHabilitado = !state.isSaving
             )
 
             Spacer(modifier = Modifier.height(16.dp))

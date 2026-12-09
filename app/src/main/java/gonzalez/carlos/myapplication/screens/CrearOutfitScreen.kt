@@ -1,5 +1,6 @@
 package gonzalez.carlos.myapplication.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,6 +18,7 @@ import androidx.compose.material.icons.outlined.Checkroom
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import gonzalez.carlos.myapplication.component.FotoOutfit
 import gonzalez.carlos.myapplication.component.FotoPrenda
+import gonzalez.carlos.myapplication.component.clothingColorOptions
 import gonzalez.carlos.myapplication.data.ClothingItem
 import gonzalez.carlos.myapplication.data.OutfitItem
 import gonzalez.carlos.myapplication.ui.theme.*
@@ -37,25 +40,25 @@ import gonzalez.carlos.myapplication.ui.theme.*
 fun CrearOutfitScreen(
     modifier: Modifier = Modifier,
     availableItems: List<ClothingItem> = emptyList(),
-    selectedIdsFromCloset: List<String>? = null,
+    selectedItemIds: List<String> = emptyList(),
+    onSelectionChange: (List<String>) -> Unit = {},
     onBackClick: () -> Unit = {},
-    onSaveSuccess: (OutfitItem) -> Unit = {},
+    onSave: (OutfitItem) -> Unit = {},
     onSelectFromClosetClick: (List<String>) -> Unit = {},
     selectedNavTab: Int = 1,
-    onNavTabSelected: (Int) -> Unit = {}
+    onNavTabSelected: (Int) -> Unit = {},
+    isSaving: Boolean = false,
+    saveError: String? = null
 ) {
-    var outfitName by remember { mutableStateOf("") }
+    BackHandler(enabled = isSaving) {}
+    var outfitName by rememberSaveable { mutableStateOf("") }
     var outfitImageUri by remember { mutableStateOf<String?>(null) }
-    var outfitColor by remember { mutableStateOf("Camel") }
-    var purchaseLink by remember { mutableStateOf("") }
-    var tagsInput by remember { mutableStateOf("") }
-    var isPrivate by remember { mutableStateOf(true) } // true: Privado, false: Público
-    var saveToFavorites by remember { mutableStateOf(false) }
+    var outfitColor by rememberSaveable { mutableStateOf("Camel") }
+    var purchaseLink by rememberSaveable { mutableStateOf("") }
+    var tagsInput by rememberSaveable { mutableStateOf("") }
+    var isPrivate by rememberSaveable { mutableStateOf(true) } // true: Privado, false: Público
+    var saveToFavorites by rememberSaveable { mutableStateOf(false) }
 
-    var selectedItemIds by remember { mutableStateOf(setOf<String>()) }
-    LaunchedEffect(selectedIdsFromCloset) {
-        selectedIdsFromCloset?.let { selectedItemIds = it.toSet() }
-    }
     val itemsToDisplay = availableItems
 
     Box(
@@ -74,6 +77,7 @@ fun CrearOutfitScreen(
             ) {
                 IconButton(
                     onClick = onBackClick,
+                    enabled = !isSaving,
                     modifier = Modifier.size(36.dp)
                 ) {
                     Icon(
@@ -206,12 +210,12 @@ fun CrearOutfitScreen(
                     itemsToDisplay.forEach { item ->
                         val isSelected = selectedItemIds.contains(item.id)
                         Surface(modifier = Modifier.fillMaxWidth()
-                                .clickable {
-                                    selectedItemIds = if (isSelected) {
+                                .clickable(enabled = !isSaving) {
+                                    onSelectionChange(if (isSelected) {
                                         selectedItemIds - item.id
                                     } else {
                                         selectedItemIds + item.id
-                                    }
+                                    })
                                 },
                             shape = RoundedCornerShape(14.dp),
                             color = FieldBackground,
@@ -279,7 +283,7 @@ fun CrearOutfitScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(46.dp)
-                            .clickable { onSelectFromClosetClick(selectedItemIds.toList()) },
+                            .clickable { if (!isSaving) onSelectFromClosetClick(selectedItemIds) },
                         shape = RoundedCornerShape(12.dp),
                         color = FieldBackground,
                         border = BorderStroke(1.5.dp, LightBrownBorder)
@@ -552,50 +556,32 @@ fun CrearOutfitScreen(
 
                 Spacer(modifier = Modifier.height(28.dp))
 
+                saveError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 Button(
+                    enabled = !isSaving,
                     onClick = {
                         val parsedTags = tagsInput.split(",")
                             .map { it.trim() }
                             .filter { it.isNotBlank() }
 
-                        val outfitColorHex = when (outfitColor) {
-                            "Camel" -> Color(0xFFC19A6B)
-                            "Negro" -> Color(0xFF212121)
-                            "Blanco" -> Color(0xFFFFFFFF)
-                            "Beige" -> Color(0xFFF5F5DC)
-                            "Gris" -> Color(0xFF757575)
-                            "Azul" -> Color(0xFF1976D2)
-                            "Azul Marino" -> Color(0xFF0D47A1)
-                            "Rojo" -> Color(0xFFD32F2F)
-                            "Vino" -> Color(0xFF880E4F)
-                            "Verde" -> Color(0xFF388E3C)
-                            "Verde Olivo" -> Color(0xFF558B2F)
-                            "Rosa" -> Color(0xFFE91E63)
-                            "Morado" -> Color(0xFF7B1FA2)
-                            "Amarillo" -> Color(0xFFFBC02D)
-                            "Naranja" -> Color(0xFFF57C00)
-                            "Marrón" -> Color(0xFF5D4037)
-                            "Mostaza" -> Color(0xFFE65100)
-                            "Turquesa" -> Color(0xFF00ACC1)
-                            else -> Color(0xFFC87A4B)
-                        }
+                        val selectedColor = clothingColorOptions[outfitColor] ?: clothingColorOptions.getValue("Camel")
 
                         val newOutfit = OutfitItem(
-                            id = java.util.UUID.randomUUID().toString(),
-                            title = outfitName.ifBlank { "Mi Outfit" },
+                            id = "",
+                            title = outfitName.trim().ifBlank { "Mi Outfit" },
                             category = selectedItemIds.firstNotNullOfOrNull { id -> itemsToDisplay.find { it.id == id }?.category } ?: "Camisas",
                             itemsCountText = "${selectedItemIds.size} prendas",
                             clothingItemIds = selectedItemIds.toList(),
                             tags = if (parsedTags.isNotEmpty()) parsedTags else listOf("Casual"),
-                            dotColor = outfitColorHex,
+                            dotColor = selectedColor,
                             isFavorite = saveToFavorites,
                             isMine = true,
                             isPublic = !isPrivate,
                             author = "Usuario",
-                            purchaseLink = purchaseLink.ifBlank { null },
+                            purchaseLink = purchaseLink.trim().ifBlank { null },
                             imageUri = outfitImageUri
                         )
-                        onSaveSuccess(newOutfit)
+                        onSave(newOutfit)
                     },
                     modifier = Modifier.fillMaxWidth()
                         .height(52.dp),
@@ -607,7 +593,7 @@ fun CrearOutfitScreen(
                     elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
                 ) {
                     Text(
-                        text = "Guardar outfit",
+                        text = if (isSaving) "Guardando…" else "Guardar outfit",
                         fontFamily = PlusJakartaSansFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
